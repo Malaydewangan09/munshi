@@ -188,12 +188,12 @@ function findingCard(finding, isOpen = false) {
       el('h4', { textContent: finding.title }),
       badges.length ? el('p', {}, badges) : null,
       isBlind ? versus(finding) : null,
-      el('p', { className: 'observation', textContent: finding.observation }),
+      el('p', { className: 'observation', textContent: withoutIds(finding.observation) }),
     ]),
     evidenceList(finding.saidIds, finding.didIds),
     isThin && finding.thinReason ? el('p', { className: 'hint', textContent: finding.thinReason }) : null,
     finding.changeReason ? el('p', { className: 'hint', textContent: `Changed after you said: "${finding.changeReason}"` }) : null,
-    el('p', { className: 'question', textContent: finding.question }),
+    el('p', { className: 'question', textContent: withoutIds(finding.question) }),
   ]);
   card.append(challengeForm(finding, card));
   return card;
@@ -213,6 +213,9 @@ function safeUrl(url) {
   }
 }
 
+// Search snippets carry markdown and list debris from the source page.
+const cleanSnippet = (text) => text.replace(/!?\[[^\]]*\]?\(?[^)\s]*\)?/g, ' ').replace(/[#*_|>]+/g, ' ').replace(/\s+-\s+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^-\s*/, '');
+
 function researchBlock(goal) {
   const out = el('div', { className: 'research', ariaLive: 'polite' });
   const button = el('button', { type: 'button', className: 'soft', textContent: 'do the first step for me' });
@@ -220,15 +223,19 @@ function researchBlock(goal) {
     const result = await api('research', { goal: { title: goal.title, firstStep: goal.firstStep }, items: undefined, findings: undefined });
     const options = result.options.map((o) => {
       const url = safeUrl(o.url);
-      return el('li', {}, [
-        url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: o.title }) : el('b', { textContent: o.title }),
-        el('p', { textContent: o.detail }),
+      return url && el('li', {}, [
+        el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, [
+          el('span', { className: 'option-site', textContent: new URL(url).hostname.replace(/^www\./, '') }),
+          el('b', { textContent: cleanSnippet(o.title) }),
+          el('span', { className: 'option-detail', textContent: cleanSnippet(o.detail) }),
+        ]),
       ]);
-    });
+    }).filter(Boolean);
     out.replaceChildren(
-      el('p', { className: 'hint', textContent: result.summary }),
+      el('p', { className: 'research-label', textContent: 'munshi searched the web just now' }),
+      el('p', { className: 'research-summary', textContent: result.summary }),
       options.length ? el('ul', { className: 'options' }, options) : null,
-      el('p', { className: 'source', textContent: 'Searched live with Tavily just now. Check prices on the links before you book.' }),
+      el('p', { className: 'source', textContent: 'Live results from Tavily. Check prices on the site before you book.' }),
     );
   }));
   return el('div', { className: 'research-wrap' }, [button, out]);
@@ -274,7 +281,8 @@ function ledger() {
 function monthStrip() {
   const year = String(reviewYear(state.files));
   const stats = monthStats(state.items).filter((m) => m.month.startsWith(year));
-  if (!stats.length) return null;
+  // Told or typed years have no events or spend to count, so the strip would be empty boxes.
+  if (!stats.some((m) => m.events || m.spend)) return null;
   const heavy = new Set(heaviestMonths(stats));
   const months = stats.map((m) => {
     const name = MONTH_NAMES[Number(m.month.slice(5, 7)) - 1];
@@ -323,6 +331,47 @@ function missingSide(said, did) {
   return null;
 }
 
+const STAMPS = { kept: 'kept', broken: 'broken', unclear: 'no proof' };
+// Typed and told promises carry a filler date (1 January), so only dated sources show one.
+const UNDATED_SOURCES = new Set(['promise', 'told', 'recalled']);
+const shortText = (text) => (text.length > LEDGER_CHARS ? `${text.slice(0, LEDGER_CHARS).trimEnd()}...` : text);
+
+// The bahi: one line per promise Munshi found, stamped with the outcome the analysis gave it.
+function promiseLedger() {
+  const rows = state.promises.map((p) => {
+    const said = byId(p.saidId);
+    if (!said) return null;
+    const did = (p.didIds || []).map(byId).filter(Boolean);
+    return el('li', { className: `bahi-row ${p.outcome}` }, [
+      el('span', { className: 'when', textContent: UNDATED_SOURCES.has(said.source) || !said.date ? 'said' : `said ${said.date}` }),
+      el('s', { textContent: shortText(said.text) }),
+      el('span', { className: 'bahi-did' }, [
+        el('span', { className: `stamp ${p.outcome}`, textContent: STAMPS[p.outcome] }),
+        el('span', { textContent: did.length ? `${shortText(did[0].text)}${did.length > 1 ? ` and ${did.length - 1} more` : ''}` : 'nothing in your records answers it' }),
+      ]),
+    ]);
+  }).filter(Boolean);
+  return rows.length ? el('div', { className: 'glance-ledger bahi' }, [el('h3', { textContent: 'the bahi: every promise, stamped' }), el('ul', { className: 'rows' }, rows)]) : ledger();
+}
+
+// Headline numbers come from the analysis result and the records, never from free model text.
+function hero() {
+  const kept = state.promises.filter((p) => p.outcome === 'kept').length;
+  const total = state.promises.length;
+  const gap = state.findings.find((f) => f.group === 'blindSpots' && f.saidIds.length && f.didIds.length);
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const headline = total ? `${plural(total, 'promise')}. ${kept} kept.` : `${plural(state.findings.length, 'finding')}.`;
+  const verdict = gap ? `${gap.title}: you said it ${plural(gap.saidIds.length, 'time')}, ${plural(gap.didIds.length, 'record')} say otherwise.` : 'No promise and record clash strongly enough to call out.';
+  return el('div', { className: 'hero-band' }, [
+    el('div', {}, [
+      el('p', { className: 'hero-kicker', textContent: "munshi's hisaab" }),
+      el('p', { className: 'hero-headline', textContent: headline }),
+      el('p', { className: 'hero-verdict', textContent: verdict }),
+    ]),
+    el('img', { src: '/munshi.svg', alt: '', width: 96, height: 88, className: 'hero-munshi' }),
+  ]);
+}
+
 function renderOverview() {
   const said = state.items.filter((i) => i.kind === 'said').length;
   const did = state.items.length - said;
@@ -333,14 +382,15 @@ function renderOverview() {
   $('overview').replaceChildren(...[
     sourceLine(),
     missingSide(said, did),
+    hero(),
+    el('section', { className: 'glance', ariaLabel: 'Your year at a glance' }, [promiseLedger(), monthStrip()].filter(Boolean)),
     el('dl', { className: 'stats' }, [
       stat(String(state.items.length), `records: ${said} said, ${did} did`),
-      state.promises.length ? stat(`${count('kept')} of ${state.promises.length}`, `promises kept, ${count('broken')} broken, ${count('unclear')} unclear`) : stat('none', 'promises found in your notes'),
+      state.promises.length ? stat(`${count('broken')} broken`, `${count('unclear')} with no proof either way`) : null,
       stat(String(state.findings.length), `findings, ${thin} on thin evidence`),
-      stat(heavyMonthNames().join(', ') || 'none', 'heaviest months'),
-    ]),
+      heavyMonthNames().length ? stat(heavyMonthNames().join(', '), 'heaviest months') : null,
+    ].filter(Boolean)),
     askSuggestions(),
-    el('section', { className: 'glance', ariaLabel: 'Your year at a glance' }, [ledger(), monthStrip()].filter(Boolean)),
   ].filter(Boolean));
 }
 
@@ -439,7 +489,7 @@ function showAnswer(answer) {
   const label = { thin: 'Thin evidence', off_topic: 'Outside your records' }[answer.status];
   $('answer').replaceChildren(...[
     label ? el('span', { className: 'badge thin', textContent: label }) : null,
-    el('div', { className: 'reply' }, [el('img', { src: '/munshi.svg', alt: '' }), el('div', {}, [el('p', { className: 'who', textContent: 'munshi' }), el('p', { textContent: answer.answer })])]),
+    el('div', { className: 'reply' }, [el('img', { src: '/munshi.svg', alt: '' }), el('div', {}, [el('p', { className: 'who', textContent: 'munshi' }), el('p', { textContent: withoutIds(answer.answer) })])]),
     evidenceList(answer.saidIds, answer.didIds),
     sourceLine(),
   ].filter(Boolean));
@@ -523,7 +573,7 @@ $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async (
   const result = await api('plan', { promises: state.promises, items: saidItems.length ? saidItems : state.items });
   $('plan-out').replaceChildren(
     el('p', { className: 'hint', textContent: result.note }),
-    el('ol', {}, result.goals.map((g) => el('li', {}, [el('b', { textContent: g.title }), el('p', { textContent: g.why }), el('p', { textContent: `First step: ${g.firstStep}` }), researchBlock(g)]))),
+    el('ol', { className: 'goals-list' }, result.goals.map((g) => el('li', { className: 'goal-card' }, [el('h3', { textContent: g.title }), el('p', { className: 'goal-why', textContent: withoutIds(g.why) }), el('p', { className: 'goal-step' }, [el('b', { textContent: 'first step ' }), withoutIds(g.firstStep)]), researchBlock(g)]))),
     sourceLine(),
   );
   state.goals = result.goals;
