@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { GEMINI_MODEL, CACHE_ENTRIES, GROQ_LAST_RESORT_MODEL, GROQ_MAX_OUTPUT_TOKENS, GROQ_PRIMARY_MODEL, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
+import { GEMINI_MODEL, CACHE_ENTRIES, CEREBRAS_MODEL, GROQ_LAST_RESORT_MODEL, GROQ_MAX_OUTPUT_TOKENS, GROQ_PRIMARY_MODEL, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
 import { findSchemaErrors } from './schema.js';
 
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const GROQ_URL = 'https://api.groq.com/openai/v1';
+const CEREBRAS_URL = 'https://api.cerebras.ai/v1';
 const promptCache = new Map();
 const answerCache = new Map();
 // A story is checked for private details after it returns, so a cached one would repeat a leak on every retry.
@@ -70,9 +71,10 @@ async function transcribeWithGroq(audio, fetchImpl) {
   return (await res.json()).text;
 }
 
-const askGroq = (model) => Object.assign(async function askGroqModel({ system, schema, text, transcript }, fetchImpl) {
+// Groq and Cerebras both speak the OpenAI chat format; a spoken question reaches them as Groq's Whisper transcript.
+const askOpenAiCompatible = (baseUrl, keyName, model) => Object.assign(async function askChatModel({ system, schema, text, transcript }, fetchImpl) {
   const spoken = transcript ? `\nThe user's spoken question, transcribed: ${await transcript()}` : '';
-  const body = await postJson(fetchImpl, `${GROQ_URL}/chat/completions`, { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, {
+  const body = await postJson(fetchImpl, `${baseUrl}/chat/completions`, { authorization: `Bearer ${process.env[keyName]}` }, {
     model,
     temperature: 0.2,
     reasoning_effort: 'low',
@@ -88,8 +90,9 @@ const askGroq = (model) => Object.assign(async function askGroqModel({ system, s
 
 /** Providers with a key set, in order of preference. */
 export function availableProviders(env = process.env) {
-  const groq = (model) => env.GROQ_API_KEY && askGroq(model);
-  return [groq(GROQ_PRIMARY_MODEL), env.GEMINI_API_KEY && askGemini, groq(GROQ_LAST_RESORT_MODEL)].filter(Boolean);
+  const groq = (model) => env.GROQ_API_KEY && askOpenAiCompatible(GROQ_URL, 'GROQ_API_KEY', model);
+  const cerebras = env.CEREBRAS_API_KEY && askOpenAiCompatible(CEREBRAS_URL, 'CEREBRAS_API_KEY', CEREBRAS_MODEL);
+  return [groq(GROQ_PRIMARY_MODEL), cerebras, env.GEMINI_API_KEY && askGemini, groq(GROQ_LAST_RESORT_MODEL)].filter(Boolean);
 }
 
 function parseAnswer(text, schema) {

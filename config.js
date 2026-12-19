@@ -4,6 +4,8 @@ export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 // Free-tier quotas decide the order: 120b answers best, Gemini has room for a whole year, 20b allows only 8k tokens a minute.
 export const GROQ_PRIMARY_MODEL = 'openai/gpt-oss-120b';
 export const GROQ_LAST_RESORT_MODEL = 'openai/gpt-oss-20b';
+// Same open model on a second free provider, so one exhausted quota does not stop the app.
+export const CEREBRAS_MODEL = 'gpt-oss-120b';
 export const CACHE_ENTRIES = 200;
 // Free tier counts input plus this cap against 8000 tokens a minute.
 export const GROQ_MAX_OUTPUT_TOKENS = 2500;

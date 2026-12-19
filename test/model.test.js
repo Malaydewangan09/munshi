@@ -138,3 +138,16 @@ test('a spoken question is transcribed once, however many models are tried', asy
   assert.equal(transcriptions, 1);
   delete process.env.GROQ_API_KEY;
 });
+
+test('uses Cerebras before Gemini when its key is set', async () => {
+  process.env.GROQ_API_KEY = 'g'; process.env.CEREBRAS_API_KEY = 'c'; process.env.GEMINI_API_KEY = 'm';
+  const hosts = [];
+  const fakeFetch = async (url) => {
+    hosts.push(new URL(url).host);
+    if (url.includes('groq')) return { ok: false, status: 429, text: async () => 'daily limit' };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: '{"title":"t","story":"s"}' } }] }) };
+  };
+  assert.equal((await runPrompt('story', { text: 'cerebras order input' }, fakeFetch)).title, 't');
+  assert.deepEqual(hosts, ['api.groq.com', 'api.cerebras.ai']);
+  delete process.env.GROQ_API_KEY; delete process.env.CEREBRAS_API_KEY;
+});
