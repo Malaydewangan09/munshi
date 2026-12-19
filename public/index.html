@@ -34,6 +34,16 @@
   <main class="window" id="app">
     <div class="bar" aria-hidden="true"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title">munshi</span><span class="live">a live demo. click around.</span></div>
 
+    <div class="app">
+      <aside class="side" aria-label="Munshi sections">
+        <a class="side-row is-active" href="#bring-h"><img src="/munshi.svg" alt="" width="30" height="28"><span><b>munshi</b><small class="wait">waiting for you: open Meera's year</small></span><i class="ping" aria-hidden="true"></i></a>
+        <a class="side-row" href="#findings-h"><img src="/px/journal.svg" alt="" width="26" height="26"><span><b>findings</b><small>patterns, turning points, blind spots</small></span></a>
+        <a class="side-row" href="#ask-h"><img src="/px/voice.svg" alt="" width="26" height="26"><span><b>ask</b><small>which months drained me most?</small></span></a>
+        <a class="side-row" href="#plan-h"><img src="/px/calendar.svg" alt="" width="26" height="26"><span><b>plan</b><small>sized to what you kept</small></span></a>
+        <a class="side-row" href="#story-h"><img src="/px/retro.svg" alt="" width="26" height="26"><span><b>story</b><small>private stays private</small></span></a>
+        <label class="connect" for="files">add your files <img src="/px/journal.svg" alt="" width="14" height="14"><img src="/px/calendar.svg" alt="" width="14" height="14"><img src="/px/expenses.svg" alt="" width="14" height="14"></label>
+      </aside>
+      <div class="panes" id="panes">
     <section class="pane" aria-labelledby="bring-h">
       <h2 id="bring-h">bring your year</h2>
       <p class="hint">Journal or notes (.txt), calendar export (.ics), expense or activity CSV, project log, retros.</p>
@@ -95,6 +105,8 @@
       <button id="story" type="button">write my story</button>
       <div id="story-out" aria-live="polite"></div>
     </section>
+      </div>
+    </div>
   </main>
 </div>
 
@@ -189,6 +201,17 @@
   <p class="note">examples from Meera's sample year. your own answers are generated live.</p>
 </section>
 
+<section class="walk" aria-labelledby="walk-h">
+  <h2 id="walk-h" class="visually-hidden">Munshi reading Meera's year</h2>
+  <div class="hills" role="img" aria-label="Munshi and the records walking up Meera's year, January to December">
+    <span class="walker w1"><img src="/px/journal.svg" alt=""><em>reading 19 journal notes</em></span>
+    <span class="walker w2"><img src="/px/calendar.svg" alt=""><em>matching 65 calendar events</em></span>
+    <span class="walker w3"><img src="/px/expenses.svg" alt=""><em>checking 35 expenses</em></span>
+    <span class="walker w4"><img src="/munshi.svg" alt=""><em>found 18 weekends with client calls</em></span>
+    <span class="month m1">jan</span><span class="month m2">dec</span>
+  </div>
+</section>
+
 <section class="steps4" aria-labelledby="steps-h">
   <h2 id="steps-h">from files to your hisaab in a minute.</h2>
   <ol>
@@ -223,11 +246,16 @@
 </section>
 
 <section class="closer" aria-labelledby="closer-h">
-  <img src="/munshi.svg" alt="" width="96" height="88">
   <h2 id="closer-h">settle this year's hisaab.</h2>
+  <p>it takes about a minute. your files never leave the page.</p>
   <div class="cta">
     <button type="button" class="big open-sample">open meera's year</button>
     <a class="big soft" href="#app">use my own files</a>
+  </div>
+  <div class="floaters" aria-hidden="true">
+    <img class="f1" src="/munshi.svg" alt=""><img class="f2" src="/px/journal.svg" alt=""><img class="f3" src="/px/calendar.svg" alt="">
+    <img class="f4" src="/px/expenses.svg" alt=""><img class="f5" src="/px/log.svg" alt=""><img class="f6" src="/px/retro.svg" alt="">
+    <img class="f7" src="/px/voice.svg" alt=""><img class="f8" src="/munshi.svg" alt="">
   </div>
 </section>
 
