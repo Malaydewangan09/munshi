@@ -252,3 +252,10 @@ details.finding:not([open]) .observation { display: -webkit-box; -webkit-line-cl
   .tile.in .pair strong { animation: pop .5s .5s both; }
   details.finding[open] > :not(summary) { animation: pop .3s ease both; }
 }
+
+/* demo sign-in inside the app frame */
+.login { max-width: 440px; margin: 0 auto; padding: 56px 36px 64px; border-bottom: 0; text-align: center; }
+.login::before { content: ""; display: block; width: 72px; height: 66px; margin: 0 auto 20px; background: url(/munshi.svg) center / contain no-repeat; image-rendering: pixelated; }
+.login label { text-align: left; }
+.login button { width: 100%; margin-top: 20px; padding: 14px; }
+.login .status { color: var(--did); min-height: 1.5em; }
