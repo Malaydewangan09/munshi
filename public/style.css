@@ -262,7 +262,7 @@ details.finding:not([open]) .observation { display: -webkit-box; -webkit-line-cl
 .side-row span { display: grid; min-width: 0; }
 .side-row b { font-size: 15px; font-weight: 600; }
 .side-row small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.side-row small.wait { color: var(--did); }
+.side-row small.wait { color: #9a3412; }
 .side-row:hover, .side-row.is-active { background: var(--line); }
 .ping { position: absolute; right: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--did-fill); }
 .connect { margin: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: var(--pill); padding: 10px; font-weight: 600; font-size: 14px; cursor: pointer; }
@@ -282,6 +282,7 @@ details.finding:not([open]) .observation { display: -webkit-box; -webkit-line-cl
 .closer { position: relative; overflow: hidden; text-align: center; color: #fff; padding: clamp(72px, 8vw, 120px) 24px clamp(240px, 28vw, 380px); background: url(/px/kites.svg) center / 100% 100% no-repeat; image-rendering: pixelated; }
 .closer h2 { font-size: clamp(42px, 6.5vw, 88px); letter-spacing: -0.055em; font-weight: 650; line-height: 1; margin: 0; color: #fff; }
 .closer p { margin: 14px 0 0; font-size: 18px; }
+.closer h2, .closer p { text-shadow: 0 2px 0 rgba(23, 21, 58, .45); }
 .closer .cta { position: relative; z-index: 1; }
 .closer .big:not(.soft) { background: #16161a; color: #fff; }
 .closer .soft { background: #fff; color: #16161a; }
@@ -309,16 +310,9 @@ details.finding:not([open]) .observation { display: -webkit-box; -webkit-line-cl
   .sky .c2 { animation-duration: 3.2s; } .sky .c3 { animation-duration: 2.8s; }
 }
 
-/* promise box, photo picker, friend replies */
+/* promise box */
 textarea { font: inherit; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); width: 100%; resize: vertical; }
 .promise { margin-top: 14px; }
-.photos { margin-top: 10px; }
-.photo-target { background: var(--soft); border: 2px dashed var(--line); border-radius: var(--radius); padding: 12px 16px; font-size: 15px; }
-.photo-target b { color: var(--said); }
-.photos:focus-within .photo-target { border-color: var(--said); }
-#saw-link, #saw-reply { flex: 1; min-width: 200px; font: 13px ui-monospace, Menlo, monospace; }
-#saw-section .row { align-items: center; margin-top: 10px; }
-#friend textarea { margin-bottom: 4px; }
 
 /* findings: year at a glance + said vs did ledger inside the window */
 .glance { display: grid; gap: 24px; margin: 8px 0 20px; }

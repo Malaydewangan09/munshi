@@ -50,6 +50,11 @@ test('rejects malformed JSON', async () => {
   assert.equal((await call('/api/analyze', { method: 'POST', body: '{nope' })).status, 400);
 });
 
+test('a JSON body that is not an object is a 400, not a crash', async () => {
+  for (const body of ['null', '[]', '7']) assert.equal((await call('/api/ask', { method: 'POST', body })).status, 400, body);
+  assert.equal((await call('/api/login', { method: 'POST', body: 'null', cookie: null })).status, 400);
+});
+
 test('rejects a story without a known audience', async () => {
   assert.equal((await post('/api/story', { ...VALID, audience: 'everyone' })).status, 400);
 });

@@ -54,9 +54,10 @@ test('a revised finding keeps its id and gets a new version with the reason', as
 
 test('the plan never has more goals than promises kept', async () => {
   const run = async () => ({ goals: Array.from({ length: 6 }, (_, i) => ({ title: `g${i}`, why: 'w', firstStep: 's', findingIds: ['p-1', 'z-9'] })), note: 'n' });
-  const promises = [{ outcome: 'kept' }, { outcome: 'kept' }, { outcome: 'broken' }];
-  const result = await plan({ whose: 'me', findings: [finding('p-1', 'patterns', ['j-1'], ['c-1'])], promises }, run);
-  assert.equal(result.goals.length, 2);
+  const items = ['j-1', 'j-2', 'j-3'].map((id) => ({ id, kind: 'said' }));
+  const promises = [{ saidId: 'j-1', outcome: 'kept' }, { saidId: 'j-2', outcome: 'kept' }, { saidId: 'j-3', outcome: 'broken' }, { saidId: 'j-99', outcome: 'kept' }, { saidId: 'c-1', outcome: 'kept' }];
+  const result = await plan({ whose: 'me', items, findings: [finding('p-1', 'patterns', ['j-1'], ['c-1'])], promises }, run);
+  assert.equal(result.goals.length, 2, 'promises not tied to a said record must not raise the cap');
   assert.deepEqual(result.goals[0].findingIds, ['p-1']);
 });
 

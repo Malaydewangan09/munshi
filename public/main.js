@@ -1,12 +1,12 @@
-import { PHOTOS_FILE, PROMISES_FILE, heaviestMonths, monthStats, parseFiles } from './lib/items.js';
+import { PROMISES_FILE, heaviestMonths, monthStats, parseFiles } from './lib/items.js';
 import { checkinsIcs } from './lib/checkins.js';
 
 const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-log.txt', 'retro.txt'];
 const GROUP_TITLES = { patterns: 'Patterns', turningPoints: 'Turning points', blindSpots: 'Blind spots: said vs did' };
 const EVIDENCE_SHOWN = 3;
 const $ = (id) => document.getElementById(id);
-const state = { files: [], photoDays: '', items: [], findings: [], promises: [], goals: [], source: null, isSignedIn: false };
-const SOURCE_NAMES = { promise: 'typed promises', journal: 'journal notes', photos: 'photo days', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
+const state = { files: [], items: [], findings: [], promises: [], goals: [], source: null, isSignedIn: false };
+const SOURCE_NAMES = { promise: 'typed promises', journal: 'journal notes', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
 // Pre-ticks records that usually should not go into a public story: health, money trouble, close relationships.
 const SENSITIVE = /\b(therap\w*|doctor|hospital|clinic|dengue|fever|ill|sick|health|anxious|panic|scared|loan|debt|withdrawal|salary|breakup|divorce)\b/i;
 
@@ -106,7 +106,7 @@ async function busy(button, target, work) {
   try {
     await work();
   } catch (err) {
-    target.replaceChildren(el('p', { className: 'error', textContent: err.message || 'No connection. Check the internet and try again.' }));
+    target.replaceChildren(el('p', { className: 'error', role: 'alert', textContent: err.message || 'No connection. Check the internet and try again.' }));
   } finally {
     button.disabled = false;
     target.removeAttribute('aria-busy');
@@ -278,9 +278,7 @@ function reviewYear(files) {
 }
 
 function rebuildItems() {
-  const photos = state.photoDays ? [{ name: PHOTOS_FILE, text: state.photoDays }] : [];
-  const base = [...state.files, ...photos];
-  setItems(parseFiles([...promisesFile(reviewYear(base)), ...base]));
+  setItems(parseFiles([...promisesFile(reviewYear(state.files)), ...state.files]));
 }
 
 async function loadSample() {
@@ -322,12 +320,12 @@ $('analyze').addEventListener('click', () => busy($('analyze'), $('findings'), a
 
 function showAnswer(answer) {
   const label = { thin: 'Thin evidence', off_topic: 'Outside your records' }[answer.status];
-  $('answer').replaceChildren(
+  $('answer').replaceChildren(...[
     label ? el('span', { className: 'badge thin', textContent: label }) : null,
     el('div', { className: 'reply' }, [el('img', { src: '/munshi.svg', alt: '' }), el('div', {}, [el('p', { className: 'who', textContent: 'munshi' }), el('p', { textContent: answer.answer })])]),
     evidenceList(answer.saidIds, answer.didIds),
     sourceLine(),
-  );
+  ].filter(Boolean));
 }
 
 $('ask-form').addEventListener('submit', (e) => {

@@ -16,7 +16,7 @@ A JSON object inside <user_input>:
 # Rules
 Must:
 - Cite only ids that appear in `items`. Every finding cites at least 2 ids.
-- Set `confidence` to "thin" and fill `thinReason` when a finding rests on fewer than 3 items, or on a month with fewer than 3 items. Say it plainly: "Only 2 records from May."
+- Set `confidence` to "thin" and fill `thinReason` when a finding rests on fewer than 2 items, or on a month with fewer than 2 items. Say it plainly: "Only 1 record from May."
 - Write `observation` as a fact with numbers from the input ("19 weekend client events from August to November"), then `question` as one open question the user can answer ("What would make a weekend no feel safe to say?").
 - Use the user's own words when quoting what they said.
 Must not:

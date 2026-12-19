@@ -20,7 +20,12 @@ const readJson = (req) => new Promise((resolve, reject) => {
     if (size > MAX_BODY_BYTES) { reject(new TooLargeError('Request body is too large.')); req.destroy(); }
     else chunks.push(c);
   });
-  req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}')); } catch { reject(new ValidationError('Request body is not valid JSON.')); } });
+  req.on('end', () => {
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { return reject(new ValidationError('Request body is not valid JSON.')); }
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) return reject(new ValidationError('Request body must be a JSON object.'));
+    resolve(body);
+  });
   req.on('error', reject);
 });
 
@@ -40,7 +45,8 @@ function findAction(url) {
   return { pathname, action: ACTIONS.has(action) || AUTH_ACTIONS.has(action) ? action : null };
 }
 
-const clientIp = (req) => req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
+// The proxy appends the real client address last; earlier entries are whatever the caller sent.
+const clientIp = (req) => req.headers['x-forwarded-for']?.split(',').at(-1).trim() || req.socket.remoteAddress;
 
 async function handleAuth(action, req, res, env) {
   if (action === 'session') return send(res, 200, { isSignedIn: hasSession(req.headers.cookie, env) });

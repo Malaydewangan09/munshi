@@ -55,8 +55,9 @@ export function promiseRecord(promises) {
   return { kept: count('kept'), broken: count('broken'), unclear: count('unclear') };
 }
 
-export async function plan({ whose, findings, promises }, run) {
-  const record = promiseRecord(promises);
+export async function plan({ whose, items, findings, promises }, run) {
+  const saidIds = new Set(items.filter((i) => i.kind === 'said').map((i) => i.id));
+  const record = promiseRecord(promises.filter((p) => saidIds.has(p.saidId)));
   const maxGoals = Math.min(MAX_GOALS, Math.max(1, record.kept));
   const findingIds = new Set(findings.map((f) => f.id));
   const result = await run('plan', payload({ whose, findings, promiseRecord: record, maxGoals }));

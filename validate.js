@@ -30,7 +30,7 @@ function cleanFinding(f) {
   require(['title', 'observation', 'question'].every((k) => isShortText(f[k], 600)), `Finding ${f.id} is missing text.`);
   require(isIdList(f.saidIds) && isIdList(f.didIds), `Finding ${f.id} has invalid evidence ids.`);
   const { id, group, title, observation, question, saidIds, didIds } = f;
-  return { id, group, title, observation, question, saidIds, didIds, confidence: f.confidence === 'thin' ? 'thin' : 'solid', thinReason: f.thinReason || '', version: Number.isInteger(f.version) ? f.version : 1 };
+  return { id, group, title, observation, question, saidIds, didIds, confidence: f.confidence === 'thin' ? 'thin' : 'solid', thinReason: isShortText(f.thinReason, 600) ? f.thinReason : '', version: Number.isInteger(f.version) ? f.version : 1 };
 }
 
 function cleanAudio(audio) {

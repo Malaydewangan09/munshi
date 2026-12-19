@@ -3,16 +3,14 @@
 export const SOURCES = Object.freeze({
   journal: { prefix: 'j', kind: 'said' },
   promise: { prefix: 'v', kind: 'said' },
-  photos: { prefix: 'g', kind: 'did' },
   retro: { prefix: 'r', kind: 'said' },
   calendar: { prefix: 'c', kind: 'did' },
   expense: { prefix: 'e', kind: 'did' },
   log: { prefix: 'l', kind: 'did' },
 });
 export const MAX_ITEMS = 500;
-// Names of the files the page builds from the promise box and the photo dates.
+// Name of the file the page builds from the promise box.
 export const PROMISES_FILE = 'munshi-promises.txt';
-export const PHOTOS_FILE = 'munshi-photos.txt';
 export const MAX_ITEM_CHARS = 300;
 const NOT_SPEND = /saving|transfer|investment/i;
 const DATED_LINE = /^#*\s*(\d{4}-\d{2}-\d{2})\s*[:\-]?\s*(.*)$/;
@@ -22,7 +20,6 @@ export function detectSource(fileName) {
   if (name.endsWith('.ics')) return 'calendar';
   if (name.endsWith('.csv')) return 'expense';
   if (name === PROMISES_FILE) return 'promise';
-  if (name === PHOTOS_FILE) return 'photos';
   if (name.includes('retro')) return 'retro';
   if (name.includes('log')) return 'log';
   return 'journal';

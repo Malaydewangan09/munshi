@@ -39,12 +39,9 @@ test('repeated expense rows in one month merge into one item with count and tota
   assert.equal(monthStats(items)[0].spend, 1000);
 });
 
-test('typed promises and photo days get their own sources and kinds', () => {
-  const items = parseFiles([
-    { name: 'munshi-promises.txt', text: '2026-01-01: Promised: No client work on weekends' },
-    { name: 'munshi-photos.txt', text: '2026-03-14: 23 photos taken (Saturday)' },
-  ]);
-  assert.deepEqual(items.map((i) => [i.id, i.source, i.kind]), [['v-1', 'promise', 'said'], ['g-1', 'photos', 'did']]);
+test('typed promises become said records with their own source', () => {
+  const items = parseFiles([{ name: 'munshi-promises.txt', text: '2026-01-01: Promised: No client work on weekends' }]);
+  assert.deepEqual(items.map((i) => [i.id, i.source, i.kind]), [['v-1', 'promise', 'said']]);
 });
 
 test('heaviest months weigh weekend work, events and spend together', () => {

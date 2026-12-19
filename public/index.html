@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Munshi reads what you said and what you did this year, and shows where they disagree, with the records for each.">
 <title>Munshi: your year, said vs did</title>
+<meta name="theme-color" content="#312e81">
+<meta property="og:title" content="Munshi: your year, said vs did">
+<meta property="og:description" content="Checks what you said this year against what you did, with the records for each finding.">
+<meta property="og:type" content="website">
 <link rel="icon" href="/munshi.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -38,26 +42,12 @@
       <aside class="side" aria-label="Munshi sections">
         <a class="side-row is-active" href="#bring-h"><img src="/munshi.svg" alt="" width="30" height="28"><span><b>munshi</b><small class="wait">waiting for you: open Meera's year</small></span><i class="ping" aria-hidden="true"></i></a>
         <a class="side-row" href="#findings-h"><img src="/px/journal.svg" alt="" width="26" height="26"><span><b>findings</b><small>patterns, turning points, blind spots</small></span></a>
-        <a class="side-row" href="#saw-h"><img src="/px/retro.svg" alt="" width="26" height="26"><span><b>what they saw</b><small>one link to a friend</small></span></a>
         <a class="side-row" href="#ask-h"><img src="/px/voice.svg" alt="" width="26" height="26"><span><b>ask</b><small>which months drained me most?</small></span></a>
         <a class="side-row" href="#plan-h"><img src="/px/calendar.svg" alt="" width="26" height="26"><span><b>plan</b><small>sized to what you kept</small></span></a>
         <a class="side-row" href="#story-h"><img src="/px/retro.svg" alt="" width="26" height="26"><span><b>story</b><small>private stays private</small></span></a>
         <label class="connect" for="files">add your files <img src="/px/journal.svg" alt="" width="14" height="14"><img src="/px/calendar.svg" alt="" width="14" height="14"><img src="/px/expenses.svg" alt="" width="14" height="14"></label>
       </aside>
       <div class="panes" id="panes">
-    <section id="friend" class="pane" aria-labelledby="friend-h" hidden>
-      <h2 id="friend-h"></h2>
-      <label id="saw-l1" for="saw-q1"></label>
-      <textarea id="saw-q1" rows="3" maxlength="500"></textarea>
-      <label id="saw-l2" for="saw-q2"></label>
-      <textarea id="saw-q2" rows="3" maxlength="500"></textarea>
-      <label id="saw-l3" for="saw-q3"></label>
-      <textarea id="saw-q3" rows="3" maxlength="500"></textarea>
-      <button id="saw-send" type="button">make my reply link</button>
-      <input id="saw-reply" readonly hidden aria-label="Reply link to send back">
-      <p id="friend-status" class="hint" role="status"></p>
-    </section>
-
     <section class="pane" aria-labelledby="bring-h">
       <h2 id="bring-h">bring your year</h2>
       <p class="hint">Journal or notes (.txt), calendar export (.ics), expense or activity CSV, project log, retros.</p>
@@ -75,11 +65,6 @@
         <label for="files" class="drop-target"><img src="/munshi.svg" alt="" width="44" height="40"><span><b>Drop your files here</b> or click to choose</span></label>
         <p class="hint">Or <button id="sample" type="button" class="link">open Meera's year</button>, a made-up sample. Everything Munshi says about it is generated live.</p>
       </div>
-      <div class="photos">
-        <input id="photos" class="visually-hidden" type="file" accept="image/*" multiple>
-        <label for="photos" class="drop-target photo-target"><img src="/px/calendar.svg" alt="" width="28" height="28"><span><b>Add photos:</b> only the dates are read, the images never leave your device</span></label>
-        <p id="photos-status" class="hint" role="status"></p>
-      </div>
       <div id="items-box" hidden>
         <p id="items-line" class="loaded"></p>
         <details><summary id="items-summary"></summary><ul id="items" class="items"></ul></details>
@@ -91,17 +76,6 @@
     <section id="findings-section" class="pane" aria-labelledby="findings-h" hidden>
       <h2 id="findings-h" tabindex="-1">what your records show</h2>
       <div id="findings"></div>
-    </section>
-
-    <section id="saw-section" class="pane" aria-labelledby="saw-h" hidden>
-      <h2 id="saw-h">what they saw</h2>
-      <p class="hint">Send one link to a friend or teammate. They answer three questions. Their answers come back as a link you open here.</p>
-      <button id="saw-make" type="button">make a link for a friend</button>
-      <div class="row">
-        <input id="saw-link" readonly hidden aria-label="Link for your friend">
-        <button id="saw-copy" type="button" class="soft" hidden>copy link</button>
-      </div>
-      <p id="saw-status" class="hint" role="status"></p>
     </section>
 
     <section id="ask-section" class="pane" aria-labelledby="ask-h" hidden>
@@ -204,7 +178,7 @@
       <div class="mock">
         <p class="mock-head"><img src="/munshi.svg" alt="" width="20" height="18">blind spot <span class="mono">said 5 times</span></p>
         <p class="pair"><s>No client work on weekends.</s><strong>18 weekends with client calls, Aug to Dec.</strong></p>
-        <p class="ids mono">j-1 &middot; j-9 &middot; cal-41 &middot; cal-57 &middot; and 16 more</p>
+        <p class="ids mono">j-1 &middot; j-9 &middot; c-41 &middot; c-57 &middot; and 16 more</p>
       </div>
     </article>
     <article class="tile">
@@ -285,7 +259,7 @@
 
 <section class="closer" aria-labelledby="closer-h">
   <h2 id="closer-h">settle this year's hisaab.</h2>
-  <p>it takes about a minute. your files never leave the page.</p>
+  <p>it takes about a minute. files are parsed in your browser, nothing is saved.</p>
   <div class="cta">
     <button type="button" class="big open-sample">open meera's year</button>
     <a class="big soft" href="#app">use my own files</a>
