@@ -22,7 +22,9 @@ flowchart LR
   H --> S["services/year.js<br>evidence check, thin flag,<br>privacy filter, plan cap"]
   S --> M["model.js<br>prompt file + JSON schema"]
   M -->|first| G["Groq<br>gpt-oss-120b, Whisper"]
-  M -.->|fallback| X["Gemini Flash"]
+  M -.->|fallback| C["Cerebras<br>gpt-oss-120b"]
+  M -.->|then| X["Gemini Flash, then Groq gpt-oss-20b"]
+  S -->|first step search| T["Tavily<br>links from search results only"]
   M --> V["schema.js<br>check, retry once"]
   V --> S
   S -->|checked findings| P
@@ -32,7 +34,7 @@ Every model answer passes through code before you see it: the shape is checked a
 ## How it works
 1. **Bring**: type what you promised yourself (each line becomes a dated "said" record), or upload `.txt` notes, `.ics` calendar, `.csv` expenses or activity, project logs, retros. Or load Meera's sample year. Files are parsed in the browser into dated items with ids (`j-3`, `c-41`). Mark any item private.
 2. **Year at a glance**: a 12-month strip counted in code (events, weekend events, spend, promises) with the two heaviest months marked, and a said-vs-did ledger built from the blind spots.
-3. **Analyze**: the model (Groq first, Gemini as fallback) returns patterns, turning points and blind spots. Code drops any cited id that is not in the input and marks a finding "thin" when it rests on fewer than two records, or when a blind spot lacks either side.
+3. **Analyze**: the model (Groq first, then Cerebras, Gemini and a smaller Groq model as fallbacks) returns patterns, turning points and blind spots. Code drops any cited id that is not in the input and marks a finding "thin" when it rests on fewer than two records, or when a blind spot lacks either side.
 4. **Ask**: any question, typed or spoken in Hindi or English. Per-month counts (events, weekend events, spend) are computed in code and given to the model as facts.
 5. **Challenge**: push back on any finding. The model revises or keeps it with a reason. Revised findings keep their id and get a new version that records why.
 6. **Plan**: the number of goals is capped in code by the promises actually kept this year. "Add check-ins" downloads an `.ics` file with a quarterly Munshi check per goal for next year (`public/lib/checkins.js`, RFC 5545 escaping and line folding).
@@ -66,7 +68,8 @@ One prompt per job in `prompts/`, each with a role, input, task, rules ordered M
 
 ## Run
 ```
-export GROQ_API_KEY=...      # and/or GEMINI_API_KEY
+export GROQ_API_KEY=...      # and/or CEREBRAS_API_KEY, GEMINI_API_KEY
+export TAVILY_API_KEY=...    # optional, for "do the first step for me"
 export DEMO_USER=admin DEMO_PASSWORD=admin SESSION_SECRET=$(openssl rand -base64 32)
 npm start      # http://localhost:8080
 npm test
