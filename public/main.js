@@ -201,7 +201,7 @@ const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'IN
 // Said vs did, one line per blind spot: the first promise struck through, then what the records show.
 function ledger() {
   const rows = state.findings.filter((f) => f.group === 'blindSpots' && f.saidIds.length && f.didIds.length).map((f) => {
-    const said = byId(f.saidIds[0]);
+    const said = byId(f.saidIds.at(-1));
     return said && el('li', {}, [
       el('span', { className: 'when', textContent: `said ${said.date || ''}` }),
       el('s', { textContent: said.text.length > LEDGER_CHARS ? `${said.text.slice(0, LEDGER_CHARS).trimEnd()}...` : said.text }),
@@ -224,7 +224,7 @@ function monthStrip() {
       m.spend > 0 && `${rupees.format(m.spend)} spent`,
       m.said && `${m.said} said`,
     ].filter(Boolean);
-    return el('li', { className: heavy.has(m.month) ? 'month heavy' : 'month' }, [
+    return el('li', { className: heavy.has(m.month) ? 'glance-month heavy' : 'glance-month' }, [
       el('b', { textContent: name }),
       ...lines.map((text) => el('span', { textContent: text })),
       heavy.has(m.month) ? el('em', { textContent: 'heaviest' }) : null,
@@ -232,7 +232,7 @@ function monthStrip() {
   });
   return el('div', { className: 'glance-months' }, [
     el('h3', { textContent: 'your year at a glance' }),
-    el('ol', { className: 'months', ariaLabel: 'Month by month, counted from your records' }, months),
+    el('ol', { className: 'glance-grid', ariaLabel: 'Month by month, counted from your records' }, months),
     el('p', { className: 'hint', textContent: 'Counted in code from your records, not by the AI. Heaviest means the most weekend work, events and spend together.' }),
   ]);
 }
