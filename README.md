@@ -2,7 +2,7 @@
 
 "Saal ka hisaab": settling the year's account. An honest year-in-review assistant. It reads what you said (journal, resolutions, retros) against what you did (calendar, expenses, project log), finds patterns, turning points and blind spots with the evidence for each, and turns them into a plan you can keep and a story you can share.
 
-Live: URL
+Live: https://hisaab-sigma-eight.vercel.app
 
 ## Why
 The problem: "Build a GenAI-powered assistant that turns a person's or team's year into honest, insight-rich reflection... with every insight tied to specific evidence and a plain admission when the evidence is thin."
