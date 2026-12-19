@@ -286,21 +286,17 @@ function monthStrip() {
   const heavy = new Set(heaviestMonths(stats));
   const months = stats.map((m) => {
     const name = MONTH_NAMES[Number(m.month.slice(5, 7)) - 1];
-    const lines = [
-      m.events && `${m.events} events, ${m.weekendEvents} on weekends`,
-      m.spend > 0 && `${rupees.format(m.spend)} spent`,
-      m.said && `${m.said} said`,
-    ].filter(Boolean);
-    return el('li', { className: heavy.has(m.month) ? 'glance-month heavy' : 'glance-month' }, [
+    const isHeavy = heavy.has(m.month);
+    return el('li', { className: isHeavy ? 'glance-month heavy' : 'glance-month', ariaLabel: `${name}: ${m.weekendEvents} weekends with work, ${m.events} events, ${rupees.format(m.spend)} spent${isHeavy ? ', one of the heaviest months' : ''}` }, [
       el('b', { textContent: name }),
-      ...lines.map((text) => el('span', { textContent: text })),
-      heavy.has(m.month) ? el('em', { textContent: 'heaviest' }) : null,
+      el('strong', { textContent: String(m.weekendEvents) }),
+      el('span', { textContent: m.spend > 0 ? `₹${Math.round(m.spend / 1000)}k` : '-' }),
     ]);
   });
   return el('div', { className: 'glance-months' }, [
-    el('h3', { textContent: 'your year at a glance' }),
+    el('h3', { textContent: 'weekends worked, and spend, month by month' }),
     el('ol', { className: 'glance-grid', ariaLabel: 'Month by month, counted from your records' }, months),
-    el('p', { className: 'hint', textContent: 'Counted in code from your records, not by the AI. Heaviest means the most weekend work, events and spend together.' }),
+    el('p', { className: 'hint', textContent: 'Counted in code from your records, not by the AI. Highlighted: the two heaviest months for weekend work, events and spend together.' }),
   ]);
 }
 
@@ -341,7 +337,8 @@ function promiseLedger() {
   const rows = state.promises.map((p) => {
     const said = byId(p.saidId);
     if (!said) return null;
-    const did = (p.didIds || []).map(byId).filter(Boolean);
+    // The latest record settles a promise best: three savings transfers mean little after the withdrawal that followed.
+    const did = (p.didIds || []).map(byId).filter(Boolean).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
     return el('li', { className: `bahi-row ${p.outcome}` }, [
       el('span', { className: 'when', textContent: UNDATED_SOURCES.has(said.source) || !said.date ? 'said' : `said ${said.date}` }),
       // Only a broken promise is struck through; a kept or unproven one still stands.
@@ -376,21 +373,19 @@ function hero() {
 function renderOverview() {
   const said = state.items.filter((i) => i.kind === 'said').length;
   const did = state.items.length - said;
-  const count = (outcome) => state.promises.filter((p) => p.outcome === outcome).length;
   const thin = state.findings.filter((f) => f.confidence === 'thin').length;
-  const stat = (value, label) => el('div', { className: 'stat' }, [el('dt', { textContent: label }), el('dd', { textContent: value })]);
   $('overview-h').textContent = state.isSample ? "Meera's year" : whose() === 'team' ? "your team's year" : 'your year';
   $('overview').replaceChildren(...[
     sourceLine(),
     missingSide(said, did),
     hero(),
     el('section', { className: 'glance', ariaLabel: 'Your year at a glance' }, [promiseLedger(), monthStrip()].filter(Boolean)),
-    el('dl', { className: 'stats' }, [
-      stat(String(state.items.length), `records: ${said} said, ${did} did`),
-      state.promises.length ? stat(`${count('broken')} broken`, `${count('unclear')} with no proof either way`) : null,
-      stat(String(state.findings.length), `findings, ${thin} on thin evidence`),
-      heavyMonthNames().length ? stat(heavyMonthNames().join(', '), 'heaviest months') : null,
-    ].filter(Boolean)),
+    el('p', { className: 'tally' }, [
+      'Munshi read ', el('b', { textContent: String(state.items.length) }), ' records: ',
+      el('b', { textContent: String(said) }), ' things you said, ', el('b', { textContent: String(did) }), ' things you did. ',
+      el('b', { textContent: String(state.findings.length) }), ` finding${state.findings.length === 1 ? '' : 's'}, `,
+      el('b', { textContent: String(thin) }), ' on thin evidence.',
+    ]),
     askSuggestions(),
   ].filter(Boolean));
 }
