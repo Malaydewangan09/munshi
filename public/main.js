@@ -203,6 +203,37 @@ function findingCard(finding, isOpen = false) {
 const ID_LIST = /\s*\((?:[a-z]-\d{1,4}(?:\s*(?:,|and|to)\s*)?)+\)/g;
 const withoutIds = (text) => text.replace(ID_LIST, '').replace(/\s+([,.])/g, '$1');
 
+// Options are Tavily search results as returned, so every link is a real page; only http(s) links are rendered.
+function safeUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return ['https:', 'http:'].includes(parsed.protocol) ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function researchBlock(goal) {
+  const out = el('div', { className: 'research', ariaLive: 'polite' });
+  const button = el('button', { type: 'button', className: 'soft', textContent: 'do the first step for me' });
+  button.addEventListener('click', () => busy(button, out, async () => {
+    const result = await api('research', { goal: { title: goal.title, firstStep: goal.firstStep }, items: undefined, findings: undefined });
+    const options = result.options.map((o) => {
+      const url = safeUrl(o.url);
+      return el('li', {}, [
+        url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: o.title }) : el('b', { textContent: o.title }),
+        el('p', { textContent: o.detail }),
+      ]);
+    });
+    out.replaceChildren(
+      el('p', { className: 'hint', textContent: result.summary }),
+      options.length ? el('ul', { className: 'options' }, options) : null,
+      el('p', { className: 'source', textContent: 'Searched live with Tavily just now. Check prices on the links before you book.' }),
+    );
+  }));
+  return el('div', { className: 'research-wrap' }, [button, out]);
+}
+
 function challengeForm(finding, card) {
   const input = el('input', { maxLength: 1000, id: `obj-${finding.id}` });
   const status = el('p', { className: 'status', role: 'status' });
@@ -492,7 +523,7 @@ $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async (
   const result = await api('plan', { promises: state.promises, items: saidItems.length ? saidItems : state.items });
   $('plan-out').replaceChildren(
     el('p', { className: 'hint', textContent: result.note }),
-    el('ol', {}, result.goals.map((g) => el('li', {}, [el('b', { textContent: g.title }), el('p', { textContent: g.why }), el('p', { textContent: `First step: ${g.firstStep}` })]))),
+    el('ol', {}, result.goals.map((g) => el('li', {}, [el('b', { textContent: g.title }), el('p', { textContent: g.why }), el('p', { textContent: `First step: ${g.firstStep}` }), researchBlock(g)]))),
     sourceLine(),
   );
   state.goals = result.goals;
