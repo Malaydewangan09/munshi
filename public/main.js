@@ -344,7 +344,8 @@ function promiseLedger() {
     const did = (p.didIds || []).map(byId).filter(Boolean);
     return el('li', { className: `bahi-row ${p.outcome}` }, [
       el('span', { className: 'when', textContent: UNDATED_SOURCES.has(said.source) || !said.date ? 'said' : `said ${said.date}` }),
-      el('s', { textContent: shortText(said.text) }),
+      // Only a broken promise is struck through; a kept or unproven one still stands.
+      el(p.outcome === 'broken' ? 's' : 'span', { className: 'bahi-said', textContent: shortText(said.text) }),
       el('span', { className: 'bahi-did' }, [
         el('span', { className: `stamp ${p.outcome}`, textContent: STAMPS[p.outcome] }),
         el('span', { textContent: did.length ? `${shortText(did[0].text)}${did.length > 1 ? ` and ${did.length - 1} more` : ''}` : 'nothing in your records answers it' }),
