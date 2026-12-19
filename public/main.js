@@ -194,6 +194,7 @@ function challengeForm(finding, card) {
   return el('details', { className: 'push' }, [el('summary', { textContent: 'push back' }), form]);
 }
 
+const LEDGER_CHARS = 90;
 const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
@@ -203,7 +204,7 @@ function ledger() {
     const said = byId(f.saidIds[0]);
     return said && el('li', {}, [
       el('span', { className: 'when', textContent: `said ${said.date || ''}` }),
-      el('s', { textContent: said.text }),
+      el('s', { textContent: said.text.length > LEDGER_CHARS ? `${said.text.slice(0, LEDGER_CHARS).trimEnd()}...` : said.text }),
       el('strong', { textContent: f.title }),
     ]);
   }).filter(Boolean);
@@ -212,7 +213,8 @@ function ledger() {
 
 // Twelve months side by side, computed from the records, with the two heaviest marked.
 function monthStrip() {
-  const stats = monthStats(state.items);
+  const year = String(reviewYear(state.files));
+  const stats = monthStats(state.items).filter((m) => m.month.startsWith(year));
   if (!stats.length) return null;
   const heavy = new Set(heaviestMonths(stats));
   const months = stats.map((m) => {

@@ -319,3 +319,23 @@ textarea { font: inherit; padding: 10px 12px; border: 2px solid var(--line); bor
 #saw-link, #saw-reply { flex: 1; min-width: 200px; font: 13px ui-monospace, Menlo, monospace; }
 #saw-section .row { align-items: center; margin-top: 10px; }
 #friend textarea { margin-bottom: 4px; }
+
+/* findings: year at a glance + said vs did ledger inside the window */
+.glance { display: grid; gap: 24px; margin: 8px 0 20px; }
+.glance h3 { margin: 0 0 10px; }
+.months { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.month { background: var(--soft); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; align-content: start; font-size: 12px; color: var(--muted); min-height: 92px; }
+.month b { font-size: 15px; color: var(--ink); text-transform: lowercase; }
+.month em { font-style: normal; font-weight: 700; font-size: 11px; color: #7a4a00; margin-top: 4px; }
+.month.heavy { background: #fde68a; color: #5b3a00; box-shadow: inset 0 -4px 0 var(--did-fill); }
+.month.heavy b { color: #3d2600; }
+.glance-ledger .rows { margin: 0; }
+.glance-ledger .rows li { grid-template-columns: 120px 1fr 1fr; gap: 16px; padding: 14px 0; }
+.glance-ledger .rows .when { font-size: 11px; }
+.glance-ledger .rows s, .glance-ledger .rows strong { font-size: 16px; }
+@media (max-width: 900px) { .months { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 768px) {
+  .months { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 42%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .month { scroll-snap-align: start; }
+  .glance-ledger .rows li { grid-template-columns: 1fr; gap: 4px; }
+}
