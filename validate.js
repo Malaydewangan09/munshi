@@ -51,7 +51,13 @@ export function validateYear(body) {
 
 const isReviewYear = (value) => Number.isInteger(value) && value >= 2000 && value <= 2100;
 
+const cleanGoal = (goal) => {
+  require(goal && typeof goal === 'object' && isShortText(goal.title, 200), 'Field "goal.title" is required, under 200 characters.');
+  return { title: goal.title.trim(), firstStep: isShortText(goal.firstStep, 600) ? goal.firstStep.trim() : '' };
+};
+
 export const validators = {
+  research: (body) => ({ goal: cleanGoal(body.goal) }),
   talk: (body) => {
     require(body && typeof body === 'object', 'Request body must be a JSON object.');
     require(WHOSE.includes(body.whose), 'Field "whose" must be "me" or "team".');

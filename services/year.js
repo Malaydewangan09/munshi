@@ -1,4 +1,5 @@
 import { MAX_EVIDENCE_IDS, MAX_TALK_RECORDS } from '../config.js';
+import { searchWeb } from '../search.js';
 import { MAX_ITEM_CHARS, monthStats } from '../public/lib/items.js';
 
 export const GROUPS = Object.freeze({ patterns: 'p', turningPoints: 't', blindSpots: 'b' });
@@ -110,4 +111,19 @@ export async function story({ whose, items, findings, audience }, run) {
 // Models still reach for em and en dashes, which read as machine-written in a story people share.
 function plainDashes(text) {
   return text.replace(/\s*[\u2013\u2014]\s*/g, ', ');
+}
+
+export const NO_SOURCES = 'I could not find solid sources for this.';
+const MAX_RESEARCH_OPTIONS = 3;
+const MAX_DETAIL_CHARS = 300;
+const isWebLink = (url) => { try { return ['http:', 'https:'].includes(new URL(url).protocol); } catch { return false; } };
+
+/** Looks up a first step for one plan goal on the live web. Every option is a page the search returned, with its own link. */
+export async function research({ goal }, _run, search = searchWeb) {
+  const { answer, results } = await search(`${goal.title}. ${goal.firstStep}`.trim());
+  const options = results
+    .filter((r) => typeof r.title === 'string' && isWebLink(r.url))
+    .slice(0, MAX_RESEARCH_OPTIONS)
+    .map((r) => ({ title: r.title, detail: String(r.content || '').slice(0, MAX_DETAIL_CHARS), url: r.url }));
+  return options.length ? { summary: answer || 'Here is what the search found.', options, sources: options.map(({ title, url }) => ({ title, url })) } : { summary: NO_SOURCES, options: [], sources: [] };
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, ask, challenge, checkEvidence, findLeak, plan, story, PrivacyError } from '../services/year.js';
+import { NO_SOURCES, analyze, ask, research, challenge, checkEvidence, findLeak, plan, story, PrivacyError } from '../services/year.js';
 import { ITEMS, finding } from './helpers.js';
 
 const known = new Set(ITEMS.map((i) => i.id));
@@ -93,4 +93,19 @@ test('a finding never carries more evidence ids than the next request accepts', 
   const checked = checkEvidence({ saidIds: ['j-1', 'j-1'], didIds: ids }, new Set(['j-1', ...ids]), 'patterns');
   assert.equal(checked.didIds.length, 50);
   assert.deepEqual(checked.saidIds, ['j-1']);
+});
+
+test('research shows only real web links from the search, with its summary', async () => {
+  const search = async () => ({ answer: 'Koh Tao is best from March to September.', results: [
+    { title: 'Koh Tao dive season', url: 'https://example.org/season', content: 'Best months are March to September.' },
+    { title: 'Bad link', url: 'javascript:alert(1)', content: 'x' },
+  ] });
+  const result = await research({ goal: { title: 'Thailand scuba trip', firstStep: 'Pick a month' } }, null, search);
+  assert.equal(result.summary, 'Koh Tao is best from March to September.');
+  assert.deepEqual(result.options.map((o) => o.url), ['https://example.org/season']);
+});
+
+test('research with no results says so instead of guessing', async () => {
+  const result = await research({ goal: { title: 'x', firstStep: '' } }, null, async () => ({ answer: 'Go in March.', results: [] }));
+  assert.deepEqual(result, { summary: NO_SOURCES, options: [], sources: [] });
 });
