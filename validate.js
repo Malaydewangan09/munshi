@@ -1,4 +1,4 @@
-import { ALLOWED_AUDIO_TYPES, MAX_EVIDENCE_IDS, MAX_TEXT_CHARS } from './config.js';
+import { ALLOWED_AUDIO_TYPES, MAX_EVIDENCE_IDS, MAX_TALK_CHARS, MAX_TEXT_CHARS } from './config.js';
 import { MAX_ITEMS, MAX_ITEM_CHARS, SOURCES } from './public/lib/items.js';
 import { GROUPS } from './services/year.js';
 
@@ -49,7 +49,17 @@ export function validateYear(body) {
   return { whose: body.whose, items: body.items.map(cleanItem), findings: findings.map(cleanFinding) };
 }
 
+const isReviewYear = (value) => Number.isInteger(value) && value >= 2000 && value <= 2100;
+
 export const validators = {
+  talk: (body) => {
+    require(body && typeof body === 'object', 'Request body must be a JSON object.');
+    require(WHOSE.includes(body.whose), 'Field "whose" must be "me" or "team".');
+    require(isReviewYear(body.year), 'Field "year" must be a year between 2000 and 2100.');
+    const audio = cleanAudio(body.audio);
+    require(audio || isShortText(body.account, MAX_TALK_CHARS), `Tell Munshi about your year in text (under ${MAX_TALK_CHARS} characters) or by voice.`);
+    return { whose: body.whose, year: body.year, account: audio ? undefined : body.account.trim(), audio };
+  },
   analyze: (body) => validateYear(body),
   ask: (body) => {
     const audio = cleanAudio(body.audio);

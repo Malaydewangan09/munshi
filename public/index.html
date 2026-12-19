@@ -56,6 +56,15 @@
         <label><input type="radio" name="whose" value="me" checked> Mine</label>
         <label><input type="radio" name="whose" value="team"> My team's</label>
       </fieldset>
+      <div class="talk">
+        <label for="talk-text">No files? Just tell Munshi about your year.</label>
+        <textarea id="talk-text" rows="4" maxlength="4000" placeholder="I promised to swim twice a week, went maybe 10 times. Work was crazy in March. Saved for Goa till August, then spent it on rent."></textarea>
+        <div class="row">
+          <button id="talk-go" type="button">read my year</button>
+          <button id="talk-mic" type="button" class="soft" aria-pressed="false">Speak (Hindi or English)</button>
+        </div>
+        <p id="talk-status" class="hint" role="status"></p>
+      </div>
       <div class="promise">
         <label for="promises-text">What did you promise yourself this year?</label>
         <textarea id="promises-text" rows="3" maxlength="2000" placeholder="One per line. No client work on weekends."></textarea>

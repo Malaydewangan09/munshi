@@ -34,8 +34,8 @@ const send = (res, status, body, type = 'application/json', extraHeaders = {}) =
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 };
 
-const API_ROUTE = /^\/api\/(analyze|ask|challenge|plan|story|login|logout|session)$/;
-const ACTIONS = new Set(['analyze', 'ask', 'challenge', 'plan', 'story']);
+const API_ROUTE = /^\/api\/(analyze|ask|challenge|plan|story|talk|login|logout|session)$/;
+const ACTIONS = new Set(['analyze', 'ask', 'challenge', 'plan', 'story', 'talk']);
 const AUTH_ACTIONS = new Set(['login', 'logout', 'session']);
 
 // Vercel may hand the dynamic route segment over as ?action= instead of in the path.

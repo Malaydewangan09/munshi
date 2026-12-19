@@ -1,12 +1,12 @@
-import { PROMISES_FILE, heaviestMonths, monthStats, parseFiles } from './lib/items.js';
+import { PROMISES_FILE, heaviestMonths, monthStats, parseFiles, toldItems } from './lib/items.js';
 import { checkinsIcs } from './lib/checkins.js';
 
 const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-log.txt', 'retro.txt'];
 const GROUP_TITLES = { patterns: 'Patterns', turningPoints: 'Turning points', blindSpots: 'Blind spots: said vs did' };
 const EVIDENCE_SHOWN = 3;
 const $ = (id) => document.getElementById(id);
-const state = { files: [], items: [], findings: [], promises: [], goals: [], source: null, isSignedIn: false };
-const SOURCE_NAMES = { promise: 'typed promises', journal: 'journal notes', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
+const state = { files: [], isSample: false, items: [], findings: [], promises: [], goals: [], source: null, isSignedIn: false, told: [] };
+const SOURCE_NAMES = { told: 'intentions from your description', recalled: 'events from your description', promise: 'typed promises', journal: 'journal notes', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
 // Pre-ticks records that usually should not go into a public story: health, money trouble, close relationships.
 const SENSITIVE = /\b(therap\w*|doctor|hospital|clinic|dengue|fever|ill|sick|health|anxious|panic|scared|loan|debt|withdrawal|salary|breakup|divorce)\b/i;
 
@@ -123,7 +123,8 @@ function setItems(items) {
   const counts = Object.entries(SOURCE_NAMES).map(([source, name]) => [items.filter((i) => i.source === source).length, name]).filter(([n]) => n);
   const dates = items.map((i) => i.date).filter(Boolean).sort();
   const span = dates.length ? `, ${dates[0]} to ${dates.at(-1)}` : '';
-  $('items-line').textContent = `${items.length} records${span}: ${counts.map(([n, name]) => `${n} ${name}`).join(', ')}.`;
+  const origin = state.isSample ? "Meera's year is a made-up sample. Munshi's answers about it are generated live. " : '';
+  $('items-line').textContent = `${origin}${items.length} records${span}: ${counts.map(([n, name]) => `${n} ${name}`).join(', ')}.`;
   $('items-summary').textContent = 'see all records';
   $('items-box').hidden = items.length === 0;
   $('analyze').disabled = items.length === 0;
@@ -278,11 +279,12 @@ function reviewYear(files) {
 }
 
 function rebuildItems() {
-  setItems(parseFiles([...promisesFile(reviewYear(state.files)), ...state.files]));
+  setItems([...parseFiles([...promisesFile(reviewYear(state.files)), ...state.files]), ...toldItems(state.told)]);
 }
 
 async function loadSample() {
   await ensureSignedIn();
+  state.isSample = true;
   state.files = await Promise.all(SAMPLE_FILES.map(async (name) => ({ name, text: await (await fetch(`/sample/${name}`)).text() })));
   rebuildItems();
   $('app').scrollIntoView({ behavior: 'smooth' });
@@ -291,6 +293,7 @@ async function loadSample() {
 
 async function readFiles(fileList) {
   await ensureSignedIn();
+  state.isSample = false;
   state.files = await Promise.all([...fileList].map(async (file) => ({ name: file.name, text: await file.text() })));
   rebuildItems();
   if (state.items.length) analyze();
@@ -341,32 +344,57 @@ const toBase64 = (blob) => new Promise((resolve) => {
   reader.readAsDataURL(blob);
 });
 
-$('mic').addEventListener('click', async () => {
-  const mic = $('mic');
-  if (recorder?.state === 'recording') {
-    recorder.stop();
-    mic.setAttribute('aria-pressed', 'false');
-    mic.textContent = 'Speak (Hindi or English)';
-    return;
-  }
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const chunks = [];
-    recorder = new MediaRecorder(stream);
-    recorder.ondataavailable = (ev) => chunks.push(ev.data);
-    recorder.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      const mimeType = recorder.mimeType.split(';')[0];
-      const data = await toBase64(new Blob(chunks, { type: mimeType }));
-      busy(mic, $('answer'), async () => showAnswer(await api('ask', { audio: { mimeType, data } })));
-    };
-    recorder.start();
-    mic.setAttribute('aria-pressed', 'true');
-    mic.textContent = 'Listening... tap to stop';
-  } catch {
-    $('answer').replaceChildren(el('p', { className: 'error', textContent: 'The microphone is blocked. Allow it, or type your question.' }));
-  }
+const MIC_LABEL = 'Speak (Hindi or English)';
+
+/** Toggles recording on a mic button. When stopped, onAudio receives { mimeType, data } with base64 data. */
+function toggleRecording(button, statusTarget, onAudio) {
+  return async () => {
+    if (recorder?.state === 'recording') {
+      recorder.stop();
+      button.setAttribute('aria-pressed', 'false');
+      button.textContent = MIC_LABEL;
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (ev) => chunks.push(ev.data);
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const mimeType = recorder.mimeType.split(';')[0];
+        onAudio({ mimeType, data: await toBase64(new Blob(chunks, { type: mimeType })) });
+      };
+      recorder.start();
+      button.setAttribute('aria-pressed', 'true');
+      button.textContent = 'Listening... tap to stop';
+    } catch {
+      statusTarget.replaceChildren(el('p', { className: 'error', textContent: 'The microphone is blocked. Allow it, or type instead.' }));
+    }
+  };
+}
+
+$('mic').addEventListener('click', toggleRecording($('mic'), $('answer'), (audio) => busy($('mic'), $('answer'), async () => showAnswer(await api('ask', { audio })))));
+
+// Talk: a free account of the year, typed or spoken, becomes dated said/did records the rest of the app can check.
+async function tell(button, extra) {
+  await ensureSignedIn();
+  await busy(button, $('talk-status'), async () => {
+    const { records } = await api('talk', { year: reviewYear(state.files), ...extra });
+    state.told = records;
+    rebuildItems();
+    $('talk-status').replaceChildren(el('p', { className: 'hint', textContent: records.length
+      ? `Munshi turned your description into ${records.length} records. They are generated from what you said, not from files.`
+      : 'Munshi could not find anything dated or specific in that. Try naming a few months or numbers.' }));
+    if (records.length) analyze();
+  });
+}
+
+$('talk-go').addEventListener('click', () => {
+  const account = $('talk-text').value.trim();
+  if (account) tell($('talk-go'), { account });
 });
+$('talk-mic').addEventListener('click', toggleRecording($('talk-mic'), $('talk-status'), (audio) => tell($('talk-mic'), { audio })));
 
 $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async () => {
   const result = await api('plan', { promises: state.promises });

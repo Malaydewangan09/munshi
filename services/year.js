@@ -1,5 +1,5 @@
-import { MAX_EVIDENCE_IDS } from '../config.js';
-import { monthStats } from '../public/lib/items.js';
+import { MAX_EVIDENCE_IDS, MAX_TALK_RECORDS } from '../config.js';
+import { MAX_ITEM_CHARS, monthStats } from '../public/lib/items.js';
 
 export const GROUPS = Object.freeze({ patterns: 'p', turningPoints: 't', blindSpots: 'b' });
 const MIN_SOLID_IDS = 2;
@@ -50,6 +50,18 @@ export async function challenge({ whose, items, finding, objection }, run) {
   if (result.decision === 'keep') return { decision: 'keep', reason: result.reason, finding };
   const revised = checkEvidence(result.finding, knownIds, finding.group) || { ...result.finding, saidIds: [], didIds: [], confidence: 'thin', thinReason: 'Based on your correction, not on the records.' };
   return { decision: 'revise', reason: result.reason, finding: { ...revised, id: finding.id, group: finding.group, version: finding.version + 1, changeReason: objection } };
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Turns a free account of the year into dated said/did records. Dates outside the review year become null, empty texts are dropped. */
+export async function talk({ whose, year, account, audio }, run) {
+  const result = await run('talk', { ...payload({ whose, year, account: account || '(spoken account in the audio)' }), audio });
+  const records = result.records
+    .map((r) => ({ kind: r.kind, date: DATE.test(r.date) && r.date.startsWith(`${year}-`) ? r.date : null, text: r.text.trim().slice(0, MAX_ITEM_CHARS) }))
+    .filter((r) => r.text)
+    .slice(0, MAX_TALK_RECORDS);
+  return { records };
 }
 
 export function promiseRecord(promises) {

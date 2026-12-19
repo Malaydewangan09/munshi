@@ -18,3 +18,6 @@ export const MODEL_ATTEMPTS = 2;
 // Groq's free tier asks for short waits on 429. Longer waits skip to the next model instead.
 export const MAX_RETRY_WAIT_SECONDS = 5;
 export const SESSION_HOURS = 12;
+// Free-text account of a year: long enough for a few minutes of speech, short enough for one model call.
+export const MAX_TALK_CHARS = 4_000;
+export const MAX_TALK_RECORDS = 40;

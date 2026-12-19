@@ -310,7 +310,9 @@ details.finding:not([open]) .observation { display: -webkit-box; -webkit-line-cl
   .sky .c2 { animation-duration: 3.2s; } .sky .c3 { animation-duration: 2.8s; }
 }
 
-/* promise box */
+/* talk box and promise box */
+.talk { margin-top: 14px; padding: 16px; border-radius: var(--radius); background: var(--soft); }
+.talk .row button { margin-top: 10px; }
 textarea { font: inherit; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); width: 100%; resize: vertical; }
 .promise { margin-top: 14px; }
 

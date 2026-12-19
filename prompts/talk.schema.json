@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["said", "did"] },
+          "date": { "type": "string" },
+          "text": { "type": "string" }
+        },
+        "required": ["kind", "date", "text"]
+      }
+    }
+  },
+  "required": ["records"]
+}

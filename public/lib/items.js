@@ -7,6 +7,8 @@ export const SOURCES = Object.freeze({
   calendar: { prefix: 'c', kind: 'did' },
   expense: { prefix: 'e', kind: 'did' },
   log: { prefix: 'l', kind: 'did' },
+  told: { prefix: 'w', kind: 'said' },
+  recalled: { prefix: 'm', kind: 'did' },
 });
 export const MAX_ITEMS = 500;
 // Name of the file the page builds from the promise box.
@@ -101,6 +103,16 @@ export function parseFiles(files) {
       return { id: `${prefix}-${counters[source]}`, source, kind, date: entry.date, text: entry.text.slice(0, MAX_ITEM_CHARS), amount: entry.amount, isPrivate: false };
     });
   }).slice(0, MAX_ITEMS);
+}
+
+/** Turns records from the talk prompt ({ kind, date, text }) into items with stable ids: w-1 for said, m-1 for did. */
+export function toldItems(records) {
+  const counters = {};
+  return records.map(({ kind, date, text }) => {
+    const source = kind === 'said' ? 'told' : 'recalled';
+    counters[source] = (counters[source] || 0) + 1;
+    return { id: `${SOURCES[source].prefix}-${counters[source]}`, source, kind, date, text: text.slice(0, MAX_ITEM_CHARS), amount: null, isPrivate: false };
+  });
 }
 
 const isWeekend = (date) => [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
