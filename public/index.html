@@ -39,7 +39,7 @@
     <div class="bar" aria-hidden="true"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title">munshi</span><span class="live">preview. open the app to run it live.</span></div>
     <div class="app" aria-hidden="true">
       <div class="side">
-        <span class="side-row is-active"><img src="/munshi.svg" alt="" width="30" height="28"><span><b>munshi</b><small class="wait">8 findings for Meera's year</small></span><i class="ping"></i></span>
+        <span class="side-row is-active"><img src="/munshi.svg" alt="" width="30" height="28"><span><b>munshi</b><small class="wait">waiting for your year</small></span><i class="ping"></i></span>
         <span class="side-row"><img src="/px/journal.svg" alt="" width="26" height="26"><span><b>findings</b><small>patterns, turning points, blind spots</small></span></span>
         <span class="side-row"><img src="/px/voice.svg" alt="" width="26" height="26"><span><b>ask</b><small>which months drained me most?</small></span></span>
         <span class="side-row"><img src="/px/calendar.svg" alt="" width="26" height="26"><span><b>plan</b><small>sized to what you kept</small></span></span>
@@ -47,12 +47,11 @@
       </div>
       <div class="panes preview-pane">
         <p class="preview-tag">a picture of the app, not live data</p>
-        <h2>what your records show</h2>
-        <ul class="rows">
-          <li><span class="when">said 5 times</span><s>No client work on weekends.</s><strong>18 weekends with client calls, Aug to Dec.</strong></li>
-          <li><span class="when">said 2 Jan</span><s>&#8377;15,000 a month for Goa.</s><strong>3 transfers, then &#8377;45,000 out for rent on 29 Oct.</strong></li>
-          <li><span class="when">said 30 Sep</span><s>Cook three nights a week.</s><strong>18 Swiggy orders in October.</strong></li>
-        </ul>
+        <h2>bring your year</h2>
+        <p class="preview-label">No files? Just tell Munshi about your year.</p>
+        <p class="preview-input">I promised to swim twice a week, went maybe 10 times. Work was crazy in March...</p>
+        <p class="preview-buttons"><span class="preview-btn">read my year</span><span>Speak (Hindi or English)</span></p>
+        <p class="preview-label">or drop a journal, calendar export, expense CSV or retro.</p>
         <span class="big preview-cta">open the app</span>
       </div>
     </div>
@@ -78,11 +77,11 @@
 
 <section class="ledger" aria-labelledby="ledger-h">
   <h2 id="ledger-h">every year has a few of these.</h2>
-  <p class="lead">Three lines from Meera's sample year. The promise is on the left, what the records show is on the right.</p>
+  <p class="lead">Three promises from Meera's sample year, and the records Munshi checks each one against. Open her year to see what they say.</p>
   <ul class="rows">
-    <li><span class="when">said 5 times, 2 Jan to 12 Oct</span><s>No client work on weekends.</s><strong>18 weekends with client calls, Aug to Dec.</strong></li>
-    <li><span class="when">said 2 Jan</span><s>&#8377;15,000 a month for Goa.</s><strong>3 transfers, then &#8377;45,000 out for rent on 29 Oct.</strong></li>
-    <li><span class="when">said 30 Sep</span><s>Cook three nights a week.</s><strong>18 Swiggy orders in October.</strong></li>
+    <li><span class="when">said in the journal</span><s>No client work on weekends.</s><strong>checks calendar events on Saturdays and Sundays.</strong></li>
+    <li><span class="when">said on 2 Jan</span><s>&#8377;15,000 a month for Goa.</s><strong>checks transfers and withdrawals in the expense CSV.</strong></li>
+    <li><span class="when">said in a retro</span><s>Cook three nights a week.</s><strong>checks food orders, month by month.</strong></li>
   </ul>
 </section>
 
@@ -115,9 +114,9 @@
       <h3>said vs did, side by side</h3>
       <p>a promise from your journal, the record that answers it.</p>
       <div class="mock">
-        <p class="mock-head"><img src="/munshi.svg" alt="" width="20" height="18">blind spot <span class="mono">said 5 times</span></p>
-        <p class="pair"><s>No client work on weekends.</s><strong>18 weekends with client calls, Aug to Dec.</strong></p>
-        <p class="ids mono">j-1 &middot; j-9 &middot; c-41 &middot; c-57 &middot; and 16 more</p>
+        <p class="mock-head"><img src="/munshi.svg" alt="" width="20" height="18">blind spot <span class="mono">said vs did</span></p>
+        <p class="pair"><s>what your journal promised</s><strong>what your calendar and expenses show</strong></p>
+        <p class="ids mono">cites record ids like j-1 &middot; c-41, checked to exist</p>
       </div>
     </article>
     <article class="tile">
@@ -125,7 +124,7 @@
       <p>he rechecks the records, then changes his mind or says why not.</p>
       <div class="mock chat">
         <p class="me">october was rent, not a spending habit.</p>
-        <p class="reply-mock"><img src="/munshi.svg" alt="" width="20" height="18"><span><b>munshi</b> fair. the &#8377;45,000 out of the goa fund on 29 Oct went to rent. I moved it from "spending" to "a hard month". <span class="tag">revised v2</span></span></p>
+        <p class="reply-mock"><img src="/munshi.svg" alt="" width="20" height="18"><span><b>munshi</b> rereads the records behind the finding, then keeps it with a reason or rewrites it. <span class="tag">v1 to v2</span></span></p>
       </div>
     </article>
     <article class="tile">
@@ -143,11 +142,11 @@
       <h3>a plan sized to you</h3>
       <p>next year's goals are capped by how many promises you kept this year.</p>
       <div class="mock">
-        <ol class="goals"><li>Two weekends a month, fully off</li><li>Goa fund, a smaller amount you can keep</li><li>Swim once a week, not twice</li></ol>
+        <ol class="goals"><li>at most one goal per promise you kept</li><li>each goal tied to a finding</li><li>a first step you can do this week</li></ol>
       </div>
     </article>
   </div>
-  <p class="note">examples from Meera's sample year. your own answers are generated live.</p>
+  <p class="note">how it works. every finding, answer, plan and story is generated live when you run it.</p>
 </section>
 
 <section class="walk" aria-labelledby="walk-h">
@@ -156,7 +155,7 @@
     <span class="walker w1"><img src="/px/journal.svg" alt=""><em>reading 19 journal notes</em></span>
     <span class="walker w2"><img src="/px/calendar.svg" alt=""><em>matching 65 calendar events</em></span>
     <span class="walker w3"><img src="/px/expenses.svg" alt=""><em>checking 35 expenses</em></span>
-    <span class="walker w4"><img src="/munshi.svg" alt=""><em>found 18 weekends with client calls</em></span>
+    <span class="walker w4"><img src="/munshi.svg" alt=""><em>finding where they disagree</em></span>
     <span class="month m1">jan</span><span class="month m2">dec</span>
   </div>
 </section>
