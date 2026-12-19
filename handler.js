@@ -1,7 +1,6 @@
-import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, normalize } from 'node:path';
-import { MAX_BODY_BYTES, PORT } from './config.js';
+import { MAX_BODY_BYTES } from './config.js';
 import { SECURITY_HEADERS, isRateLimited } from './security.js';
 import { ValidationError, validators } from './validate.js';
 import { UpstreamError, runPrompt } from './model.js';
@@ -56,19 +55,14 @@ function sendError(res, err) {
 
 export async function handle(req, res, deps = { runPrompt }) {
   try {
-    const action = req.url.match(API_ROUTE)?.[1];
+    const path = req.url.split('?')[0];
+    const action = path.match(API_ROUTE)?.[1];
     if (req.method === 'POST' && action) return await handleApi(action, req, res, deps);
-    if (req.url.startsWith('/api/')) return send(res, 404, { error: 'Unknown action.' });
+    if (path.startsWith('/api/')) return send(res, 404, { error: 'Unknown action.' });
     if (req.method === 'GET' && req.url === '/healthz') return send(res, 200, { ok: true });
     if (req.method === 'GET') return await serveStatic(req, res);
     return send(res, 405, { error: 'Method not allowed.' });
   } catch (err) {
     return sendError(res, err);
   }
-}
-
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const server = http.createServer((req, res) => handle(req, res));
-  server.listen(PORT, () => console.log(`listening on :${PORT}`));
-  process.on('SIGTERM', () => server.close(() => process.exit(0)));
 }

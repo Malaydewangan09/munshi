@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { handle } from '../server.js';
+import { handle } from '../handler.js';
 
 async function call(path, { method = 'GET', body, runPrompt = async () => ({ status: 'ok' }) } = {}) {
   const server = http.createServer((req, res) => handle(req, res, { runPrompt }));

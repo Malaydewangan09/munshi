@@ -36,7 +36,7 @@ One prompt per job in `prompts/`, each with a role, input, task, rules ordered M
 ## Evaluation criteria
 | Criterion | Where |
 |---|---|
-| Code quality | Small single-job modules: `server.js` routes, `validate.js` boundary checks, `services/year.js` rules, `model.js` model client (Groq first, Gemini fallback), `public/lib/items.js` parsing. Named constants, typed errors, zero dependencies |
+| Code quality | Small single-job modules: `handler.js` routes, `start.js` local server, `validate.js` boundary checks, `services/year.js` rules, `model.js` model client (Groq first, Gemini fallback), `public/lib/items.js` parsing. Named constants, typed errors, zero dependencies |
 | Problem alignment | Requirements map above |
 | Security | CSP, HSTS, frame and referrer headers, rate limit, allowlist validation of every field, user data fenced in `<user_input>`, private data never sent to the story prompt, key only in env, internal errors never reach the client |
 | Efficiency | Parsing and counting in code, one model call per action, prompt files cached, 25s timeout, stateless server, input capped at 500 items |
