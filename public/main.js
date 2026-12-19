@@ -1,4 +1,5 @@
 import { PROMISES_FILE, heaviestMonths, monthStats, parseFiles, toldItems } from './lib/items.js';
+import { cardFacts, drawYearCard } from './lib/yearcard.js';
 import { checkinsIcs } from './lib/checkins.js';
 
 const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-log.txt', 'retro.txt'];
@@ -220,8 +221,9 @@ function findingCard(finding, isOpen = false) {
 }
 
 // Record ids belong in the evidence list; in a sentence they read like a log line.
-const ID_LIST = /\s*\((?:[a-z]-\d{1,4}(?:\s*(?:,|and|to)\s*)?)+\)/g;
-const withoutIds = (text) => text.replace(ID_LIST, '').replace(/\s+([,.])/g, '$1');
+const ID_LIST = /\s*\((?:records?\s+)?(?:[a-z]-\d{1,4}(?:\s*(?:,|and|to)\s*)?)+\)/g;
+const SEE_IDS = /[,;]?\s*see\s+[a-z]-\d{1,4}(?:\s*(?:,|and|to|-|\u2011|\u2013)\s*[a-z]-\d{1,4})*/g;
+const withoutIds = (text) => text.replace(ID_LIST, '').replace(SEE_IDS, '').replace(/\s+([,.)])/g, '$1');
 
 // Options are Tavily search results as returned, so every link is a real page; only http(s) links are rendered.
 function safeUrl(url) {
@@ -371,7 +373,8 @@ function promiseGroups() {
 function saidLine(saidItems) {
   const dated = saidItems.filter((i) => i.date && !UNDATED_SOURCES.has(i.source)).map((i) => shortDate(i.date));
   if (!dated.length) return 'you said it';
-  return saidItems.length > 1 ? `said ${saidItems.length} times: ${dated.join(', ')}` : `said ${dated[0]}`;
+  if (saidItems.length === 1) return `said ${dated[0]}`;
+  return dated.length === saidItems.length ? `said ${saidItems.length} times: ${dated.join(', ')}` : `said ${saidItems.length} times, first dated ${dated[0]}`;
 }
 
 // The bahi: one row per promise, stamped. Opening a row shows its receipts and offers help for next year.
@@ -406,7 +409,7 @@ function hero() {
   const gap = state.findings.find((f) => f.group === 'blindSpots' && f.saidIds.length && f.didIds.length);
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const headline = total ? `${plural(total, 'promise')}. ${kept} kept.` : `${plural(state.findings.length, 'finding')}.`;
-  const verdict = gap ? `You said it ${plural(gap.saidIds.length, 'time')}. ${plural(gap.didIds.length, 'record')} disagree.` : 'Nothing clashes enough to call out.';
+  const verdict = gap ? `You said it ${plural(gap.saidIds.length, 'time')}. ${plural(gap.didIds.length, 'record')} ${gap.didIds.length === 1 ? 'disagrees' : 'disagree'}.` : 'Nothing clashes enough to call out.';
   return el('div', { className: 'hero-band' }, [
     el('div', {}, [
       el('p', { className: 'hero-kicker', textContent: "munshi's hisaab" }),
@@ -652,15 +655,43 @@ function shareRow(text) {
   return el('div', { className: 'row share-row' }, [copy, share, status]);
 }
 
+const loadImage = (src) => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
+
+// Drawn from numbers already on the page and the private-filtered story, so it needs no model call.
+async function yearCard(story) {
+  const heading = $('overview-h').textContent;
+  const facts = cardFacts({ name: heading.charAt(0).toUpperCase() + heading.slice(1), year: reviewYear(state.files), promises: state.promises, findings: state.findings, items: state.items, months: state.yearMonths, story });
+  const [munshi, kites] = await Promise.all([loadImage('/munshi.svg'), loadImage('/px/kites.svg')]);
+  const canvas = el('canvas', { className: 'year-card', role: 'img', ariaLabel: `Year card. ${facts.headline.join(' ')} ${facts.verdict} ${facts.storyTitle}` });
+  drawYearCard(canvas, facts, { munshi, kites });
+  const png = () => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  const save = el('button', { type: 'button', textContent: 'save the card' });
+  save.addEventListener('click', async () => {
+    const link = el('a', { href: URL.createObjectURL(await png()), download: 'munshi-year-card.png' });
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+  const canShareFiles = navigator.canShare?.({ files: [new File([''], 'card.png', { type: 'image/png' })] });
+  const share = canShareFiles && el('button', { type: 'button', className: 'soft', textContent: 'share the card' });
+  share?.addEventListener('click', async () => {
+    navigator.share({ files: [new File([await png()], 'munshi-year-card.png', { type: 'image/png' })], title: facts.storyTitle }).catch(() => {});
+  });
+  return el('div', { className: 'year-card-wrap' }, [el('h3', { textContent: 'your year card' }), canvas, el('div', { className: 'row' }, [save, share])]);
+}
+
 $('story').addEventListener('click', () => busy($('story'), $('story-out'), async () => {
   const result = await api('story', { audience: document.querySelector('input[name="audience"]:checked').value });
   const withheld = result.withheldFindings ? `${result.withheldFindings} finding(s) left out because they rest on private records.` : 'Nothing private was used.';
-  $('story-out').replaceChildren(
-    el('p', { className: 'hint', textContent: withheld }),
+  // The card is extra: if drawing fails, the story itself still shows.
+  const card = await yearCard({ title: result.title, text: withoutIds(result.story) }).catch((err) => { console.error('year card', err); return null; });
+  $('story-out').replaceChildren(...[
     el('article', { className: 'story' }, [el('h3', { textContent: result.title }), el('p', { textContent: withoutIds(result.story) })]),
     shareRow(`${result.title}\n\n${withoutIds(result.story)}`),
+    card,
+    el('p', { className: 'hint', textContent: withheld }),
     sourceLine(),
-  );
+  ].filter(Boolean));
+  $('story').textContent = 'write it again';
   note('story', 'story ready');
 }));
 

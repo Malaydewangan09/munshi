@@ -102,6 +102,8 @@
 
     <section id="story-section" class="pane view" data-view="story" aria-labelledby="story-h" hidden>
       <h2 id="story-h" tabindex="-1">your shareable story</h2>
+      <div class="story-grid">
+      <div class="story-controls">
       <fieldset class="audience">
         <legend>Who is it for?</legend>
         <label><input type="radio" name="audience" value="public" checked> everyone</label>
@@ -114,8 +116,11 @@
         <ul id="private-list" class="items"></ul>
       </details>
       <button id="story" type="button">write my story</button>
-      <div id="story-out" aria-live="polite"></div>
-      <button type="button" class="next" data-go="overview">back to the overview</button>
+      </div>
+      <div id="story-out" aria-live="polite">
+        <article class="story is-empty"><h3>Your year, in a paragraph</h3><p>Pick who it is for and press write. Ticked records never leave this page.</p></article>
+      </div>
+      </div>
     </section>
     </main>
 </div>
