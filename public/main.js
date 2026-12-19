@@ -2,8 +2,9 @@ import { parseFiles } from './lib/items.js';
 
 const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-log.txt', 'retro.txt'];
 const GROUP_TITLES = { patterns: 'Patterns', turningPoints: 'Turning points', blindSpots: 'Blind spots: said vs did' };
+const EVIDENCE_SHOWN = 3;
 const $ = (id) => document.getElementById(id);
-const state = { items: [], findings: [], promises: [], source: null };
+const state = { items: [], findings: [], promises: [], source: null, isSignedIn: false };
 const SOURCE_NAMES = { journal: 'journal notes', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
 // Pre-ticks records that usually should not go into a public story: health, money trouble, close relationships.
 const SENSITIVE = /\b(therap\w*|doctor|hospital|clinic|dengue|fever|ill|sick|health|anxious|panic|scared|loan|debt|withdrawal|salary|breakup|divorce)\b/i;
@@ -24,9 +25,67 @@ async function api(action, extra) {
     body: JSON.stringify({ whose: whose(), items: state.items, findings: state.findings, ...extra }),
   });
   const data = await res.json().catch(() => ({ error: 'The server sent an unreadable reply. Try again.' }));
+  if (res.status === 401) {
+    state.isSignedIn = false;
+    ensureSignedIn();
+  }
   if (!res.ok) throw new Error(data.error);
   state.source = data.source;
   return data.result;
+}
+
+let pendingLogin = null;
+
+function showLogin(resolve) {
+  const user = el('input', { id: 'login-user', autocomplete: 'username', required: true, maxLength: 100 });
+  const pass = el('input', { id: 'login-pass', type: 'password', autocomplete: 'current-password', required: true, maxLength: 100 });
+  const status = el('p', { className: 'status', role: 'status' });
+  const button = el('button', { type: 'submit', textContent: 'Sign in' });
+  const form = el('form', { className: 'pane login', id: 'login' }, [
+    el('h2', { textContent: 'sign in to open munshi' }),
+    el('p', { className: 'hint', textContent: 'Use the test account given with the submission.' }),
+    el('label', { htmlFor: user.id, textContent: 'Username' }), user,
+    el('label', { htmlFor: pass.id, textContent: 'Password' }), pass,
+    button, status,
+  ]);
+  const bring = $('bring-h').closest('section');
+  bring.hidden = true;
+  bring.before(form);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    button.disabled = true;
+    status.textContent = '';
+    try {
+      const res = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: user.value, password: pass.value }) });
+      const data = await res.json().catch(() => ({ error: 'The server sent an unreadable reply. Try again.' }));
+      if (!res.ok) throw new Error(data.error);
+      state.isSignedIn = true;
+      form.remove();
+      bring.hidden = false;
+      resolve();
+    } catch (err) {
+      status.textContent = err.message || 'No connection. Check the internet and try again.';
+      pass.select();
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return user;
+}
+
+/** Resolves once the visitor has a session. Shows the sign-in form inside the app frame when needed. */
+function ensureSignedIn({ focus = true } = {}) {
+  if (state.isSignedIn) return Promise.resolve();
+  if (!pendingLogin) {
+    pendingLogin = new Promise((resolve) => {
+      const user = showLogin(() => { pendingLogin = null; resolve(); });
+      if (focus) {
+        $('app').scrollIntoView({ behavior: 'smooth' });
+        user.focus({ preventScroll: true });
+      }
+    });
+  }
+  return pendingLogin;
 }
 
 function sourceLine() {
@@ -70,24 +129,42 @@ function setItems(items) {
   $('analyze-status').textContent = items.length ? '' : 'No dated records found in those files.';
 }
 
-function evidenceList(saidIds, didIds) {
-  const row = (id, kind) => {
-    const item = byId(id);
-    return item && el('li', { className: kind }, [el('b', { textContent: `${kind === 'said' ? 'Said' : 'Did'} ${item.date || ''}: ` }), el('span', { textContent: item.text })]);
-  };
-  return el('ul', { className: 'evidence', ariaLabel: 'Evidence' }, [...saidIds.map((id) => row(id, 'said')), ...didIds.map((id) => row(id, 'did'))]);
+function evidenceRow(id, kind) {
+  const item = byId(id);
+  return item && el('li', { className: kind }, [el('b', { textContent: `${kind === 'said' ? 'Said' : 'Did'} ${item.date || ''}: ` }), el('span', { textContent: item.text })]);
 }
 
-function findingCard(finding) {
+function evidenceList(saidIds, didIds) {
+  const rows = [...saidIds.map((id) => evidenceRow(id, 'said')), ...didIds.map((id) => evidenceRow(id, 'did'))].filter(Boolean);
+  const rest = rows.slice(EVIDENCE_SHOWN);
+  const more = rest.length && el('li', { className: 'more' }, [
+    el('details', {}, [el('summary', { textContent: `and ${rest.length} more record${rest.length > 1 ? 's' : ''}` }), el('ul', { className: 'evidence' }, rest)]),
+  ]);
+  return el('ul', { className: 'evidence', ariaLabel: 'Evidence' }, [...rows.slice(0, EVIDENCE_SHOWN), more || null]);
+}
+
+// Blind spots lead with the promise against the record, as on the landing ledger.
+function versus(finding) {
+  const said = byId(finding.saidIds[0]);
+  const did = byId(finding.didIds[0]);
+  if (!said || !did) return null;
+  return el('p', { className: 'versus' }, [el('s', { textContent: said.text }), el('strong', { textContent: did.text })]);
+}
+
+function findingCard(finding, isOpen = false) {
   const isThin = finding.confidence === 'thin';
+  const isBlind = finding.group === 'blindSpots';
   const badges = [
     isThin && el('span', { className: 'badge thin', textContent: 'Thin evidence' }),
     finding.version > 1 && el('span', { className: 'badge version', textContent: `Revised v${finding.version}` }),
   ].filter(Boolean);
-  const card = el('article', { className: `finding${isThin ? ' thin' : ''}${finding.group === 'blindSpots' ? ' blind' : ''}` }, [
-    el('h4', { textContent: finding.title }),
-    badges.length ? el('p', {}, badges) : null,
-    el('p', { textContent: finding.observation }),
+  const card = el('details', { className: `finding${isThin ? ' thin' : ''}${isBlind ? ' blind' : ''}`, open: isOpen }, [
+    el('summary', {}, [
+      el('h4', { textContent: finding.title }),
+      badges.length ? el('p', {}, badges) : null,
+      isBlind ? versus(finding) : null,
+      el('p', { className: 'observation', textContent: finding.observation }),
+    ]),
     evidenceList(finding.saidIds, finding.didIds),
     isThin && finding.thinReason ? el('p', { className: 'hint', textContent: finding.thinReason }) : null,
     finding.changeReason ? el('p', { className: 'hint', textContent: `Changed after you said: "${finding.changeReason}"` }) : null,
@@ -100,7 +177,7 @@ function findingCard(finding) {
 function challengeForm(finding, card) {
   const input = el('input', { maxLength: 1000, id: `obj-${finding.id}` });
   const status = el('p', { className: 'status', role: 'status' });
-  const button = el('button', { type: 'submit', className: 'secondary', textContent: 'Push back' });
+  const button = el('button', { type: 'submit', textContent: 'Push back' });
   const form = el('form', {}, [el('label', { htmlFor: input.id, textContent: 'That is not right because...' }), input, button, status]);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -108,17 +185,17 @@ function challengeForm(finding, card) {
     busy(button, status, async () => {
       const result = await api('challenge', { finding, objection: input.value });
       state.findings = state.findings.map((f) => (f.id === finding.id ? result.finding : f));
-      const fresh = findingCard(result.finding);
+      const fresh = findingCard(result.finding, true);
       card.replaceWith(fresh);
       fresh.querySelector('.question').after(el('p', { className: 'status', role: 'status', textContent: result.decision === 'keep' ? `Kept: ${result.reason}` : `Updated: ${result.reason}` }), sourceLine() || '');
     });
   });
-  return form;
+  return el('details', { className: 'push' }, [el('summary', { textContent: 'push back' }), form]);
 }
 
 function renderFindings() {
   const groups = Object.entries(GROUP_TITLES).map(([group, title]) => {
-    const cards = state.findings.filter((f) => f.group === group).map(findingCard);
+    const cards = state.findings.filter((f) => f.group === group).map((f) => findingCard(f, f === state.findings[0]));
     return el('div', {}, [el('h3', { textContent: title }), ...(cards.length ? cards : [el('p', { className: 'hint', textContent: 'Not enough evidence to say anything here.' })])]);
   });
   $('findings').replaceChildren(sourceLine(), ...groups);
@@ -144,6 +221,7 @@ function analyze() {
 }
 
 async function loadSample() {
+  await ensureSignedIn();
   const files = await Promise.all(SAMPLE_FILES.map(async (name) => ({ name, text: await (await fetch(`/sample/${name}`)).text() })));
   setItems(parseFiles(files));
   $('app').scrollIntoView({ behavior: 'smooth' });
@@ -151,6 +229,7 @@ async function loadSample() {
 }
 
 async function readFiles(fileList) {
+  await ensureSignedIn();
   const files = await Promise.all([...fileList].map(async (file) => ({ name: file.name, text: await file.text() })));
   setItems(parseFiles(files));
   if (state.items.length) analyze();
@@ -243,3 +322,8 @@ $('story').addEventListener('click', () => busy($('story'), $('story-out'), asyn
     sourceLine(),
   );
 }));
+
+fetch('/api/session').then((res) => res.json()).then(({ isSignedIn }) => {
+  state.isSignedIn = isSignedIn;
+  if (!isSignedIn) ensureSignedIn({ focus: false });
+}).catch(() => ensureSignedIn({ focus: false }));
