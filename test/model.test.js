@@ -70,7 +70,7 @@ test('falls back to the next provider when the first is down', async () => {
   };
   const result = await runPrompt('story', { text: 'fallback input' }, fakeFetch);
   assert.equal(result.title, 't');
-  assert.deepEqual(hosts, ['api.groq.com', 'api.groq.com', 'api.groq.com', 'generativelanguage.googleapis.com']);
+  assert.deepEqual(hosts, ['api.groq.com', 'generativelanguage.googleapis.com']);
   delete process.env.GROQ_API_KEY;
 });
 
@@ -88,15 +88,19 @@ test('serves an identical request from memory without calling the model again', 
   assert.equal(calls, 1);
 });
 
-test('moves through each free Groq model before Gemini', async () => {
+test('tries the primary Groq model, then Gemini, then the small Groq model', async () => {
   process.env.GROQ_API_KEY = 'g'; process.env.GEMINI_API_KEY = 'm';
-  const models = [];
+  const tried = [];
   const fakeFetch = async (url, init) => {
-    if (url.includes('groq')) { models.push(JSON.parse(init.body).model); return { ok: false, status: 429, text: async () => 'limit' }; }
-    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"title":"t","story":"s"}' }] } }] }) };
+    if (!url.includes('groq')) { tried.push('gemini'); return { ok: false, status: 503, text: async () => 'down' }; }
+    const { model } = JSON.parse(init.body);
+    tried.push(model);
+    if (model.endsWith('120b')) return { ok: false, status: 429, text: async () => 'daily limit' };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: '{"title":"t","story":"s"}' } }] }) };
   };
-  await runPrompt('story', { text: 'fresh input for model chain' }, fakeFetch);
-  assert.equal(models.length, 3);
+  const result = await runPrompt('story', { text: 'fresh input for model chain' }, fakeFetch);
+  assert.equal(result.title, 't');
+  assert.deepEqual(tried, ['openai/gpt-oss-120b', 'gemini', 'openai/gpt-oss-20b']);
   delete process.env.GROQ_API_KEY;
 });
 

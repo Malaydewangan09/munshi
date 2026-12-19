@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { GEMINI_MODEL, CACHE_ENTRIES, GROQ_MAX_OUTPUT_TOKENS, GROQ_MODELS, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
+import { GEMINI_MODEL, CACHE_ENTRIES, GROQ_LAST_RESORT_MODEL, GROQ_MAX_OUTPUT_TOKENS, GROQ_PRIMARY_MODEL, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
 import { findSchemaErrors } from './schema.js';
 
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
@@ -88,7 +88,8 @@ const askGroq = (model) => Object.assign(async function askGroqModel({ system, s
 
 /** Providers with a key set, in order of preference. */
 export function availableProviders(env = process.env) {
-  return [...(env.GROQ_API_KEY ? GROQ_MODELS.map(askGroq) : []), env.GEMINI_API_KEY && askGemini].filter(Boolean);
+  const groq = (model) => env.GROQ_API_KEY && askGroq(model);
+  return [groq(GROQ_PRIMARY_MODEL), env.GEMINI_API_KEY && askGemini, groq(GROQ_LAST_RESORT_MODEL)].filter(Boolean);
 }
 
 function parseAnswer(text, schema) {
@@ -139,6 +140,7 @@ export async function runPrompt(name, { text, audio }, fetchImpl = fetch, onSour
       }
     } catch (err) {
       if (!(err instanceof UpstreamError) && err.name !== 'TimeoutError') throw err;
+      console.error(`prompt ${name}: ${provider.label} failed: ${err.name}`);
     }
   }
   throw new UpstreamError('The AI could not give a clear answer right now. Try again in a minute.');

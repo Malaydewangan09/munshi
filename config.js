@@ -1,7 +1,9 @@
 export const PORT = Number(process.env.PORT) || 8080;
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 // Groq rate limits are per model, so each model in the list adds free capacity.
-export const GROQ_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
+// Free-tier quotas decide the order: 120b answers best, Gemini has room for a whole year, 20b allows only 8k tokens a minute.
+export const GROQ_PRIMARY_MODEL = 'openai/gpt-oss-120b';
+export const GROQ_LAST_RESORT_MODEL = 'openai/gpt-oss-20b';
 export const CACHE_ENTRIES = 200;
 // Free tier counts input plus this cap against 8000 tokens a minute.
 export const GROQ_MAX_OUTPUT_TOKENS = 2500;
