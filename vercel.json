@@ -1,6 +1,7 @@
 {
   "framework": null,
   "outputDirectory": "public",
+  "cleanUrls": true,
   "functions": {
     "api/[action].js": {
       "includeFiles": "prompts/**",

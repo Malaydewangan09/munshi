@@ -672,5 +672,5 @@ fetch('/api/session').then((res) => res.json()).then(({ isSignedIn }) => {
 }).catch(() => ensureSignedIn({ focus: false }))
   .finally(() => $('app').removeAttribute('aria-busy'));
 
-// The landing page links to /app.html?sample=1 so one click opens Meera's year.
+// The landing page links to /app?sample=1 so one click opens Meera's year.
 if (new URLSearchParams(location.search).has('sample')) loadSample();

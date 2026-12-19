@@ -67,7 +67,9 @@ async function handleApi(action, req, res, deps) {
 }
 
 async function serveStatic(req, res) {
-  const path = normalize(req.url === '/' ? '/index.html' : decodeURIComponent(req.url.split('?')[0]));
+  const url = req.url === '/' ? '/index.html' : decodeURIComponent(req.url.split('?')[0]);
+  // Matches Vercel cleanUrls: /app serves app.html.
+  const path = normalize(extname(url) ? url : `${url}.html`);
   if (path.includes('..')) return send(res, 400, { error: 'Bad path.' });
   const file = await readFile(new URL(`.${path}`, PUBLIC));
   return send(res, 200, file, TYPES[extname(path)] || 'application/octet-stream');
