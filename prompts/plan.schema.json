@@ -29,13 +29,9 @@
           "findingIds"
         ]
       }
-    },
-    "note": {
-      "type": "string"
     }
   },
   "required": [
-    "goals",
-    "note"
+    "goals"
   ]
 }

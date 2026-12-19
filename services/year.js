@@ -76,7 +76,10 @@ export async function plan({ whose, items, findings, promises }, run) {
   const findingIds = new Set(findings.map((f) => f.id));
   const result = await run('plan', payload({ whose, findings, promiseRecord: record, maxGoals }));
   const goals = result.goals.slice(0, maxGoals).map((g) => ({ ...g, findingIds: g.findingIds.filter((id) => findingIds.has(id)) }));
-  return { goals, note: result.note, promiseRecord: record, maxGoals };
+  const total = record.kept + record.broken + record.unclear;
+  // Written in code: the counts must match the overview, and a model copies numbers from its prompt example.
+  const note = `You kept ${record.kept} of ${total} promises this year, so this plan has ${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}.`;
+  return { goals, note, promiseRecord: record, maxGoals };
 }
 
 const words = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);

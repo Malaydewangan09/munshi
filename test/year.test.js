@@ -59,6 +59,7 @@ test('the plan never has more goals than promises kept', async () => {
   const promises = [{ saidId: 'j-1', outcome: 'kept' }, { saidId: 'j-2', outcome: 'kept' }, { saidId: 'j-3', outcome: 'broken' }, { saidId: 'j-99', outcome: 'kept' }, { saidId: 'c-1', outcome: 'kept' }];
   const result = await plan({ whose: 'me', items, findings: [finding('p-1', 'patterns', ['j-1'], ['c-1'])], promises }, run);
   assert.equal(result.goals.length, 2, 'promises not tied to a said record must not raise the cap');
+  assert.equal(result.note, 'You kept 2 of 3 promises this year, so this plan has 2 goals.');
   assert.deepEqual(result.goals[0].findingIds, ['p-1']);
 });
 
