@@ -3,7 +3,7 @@
 <h1 align="center">Munshi</h1>
 
 <p align="center">He keeps your year's hisaab: what you said, against what you did.<br>
-<a href="https://hisaab-sigma-eight.vercel.app">Live demo</a> · <a href="prompts">Prompts</a> · <a href="test">Tests</a></p>
+<a href="https://munshi-said-did.vercel.app">Live demo</a> · <a href="prompts">Prompts</a> · <a href="test">Tests</a></p>
 
 <p align="center"><img src="docs/landing.png" alt="Munshi landing page with the live app inside a blue frame" width="820"></p>
 
