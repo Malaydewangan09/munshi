@@ -121,3 +121,16 @@ test('reports which model answered and marks a repeat as cached', async () => {
   assert.equal(sources[1].isCached, true);
   assert.equal(sources[1].at, sources[0].at);
 });
+
+test('a spoken question is transcribed once, however many models are tried', async () => {
+  process.env.GROQ_API_KEY = 'g'; process.env.GEMINI_API_KEY = 'm';
+  let transcriptions = 0;
+  const fakeFetch = async (url) => {
+    if (url.includes('/audio/transcriptions')) { transcriptions += 1; return { ok: true, json: async () => ({ text: 'which month was worst' }) }; }
+    if (url.includes('groq')) return { ok: false, status: 503, text: async () => 'down' };
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"status":"answered","answer":"a","saidIds":[],"didIds":[]}' }] } }] }) };
+  };
+  await runPrompt('ask', { text: 'spoken once input', audio: { mimeType: 'audio/webm', data: 'AAAA' } }, fakeFetch);
+  assert.equal(transcriptions, 1);
+  delete process.env.GROQ_API_KEY;
+});

@@ -30,7 +30,7 @@ export async function analyze({ whose, items }, run) {
   const findings = Object.entries(GROUPS).flatMap(([group, prefix]) =>
     result[group].map((f) => checkEvidence(f, knownIds, group)).filter(Boolean).map((f, i) => ({ ...f, id: `${prefix}-${i + 1}`, group, version: 1 })));
   const promises = result.promises.filter((p) => knownIds.has(p.saidId));
-  return { findings, promises, months: monthStats(items) };
+  return { findings, promises };
 }
 
 export async function ask({ whose, items, findings, question, audio }, run) {

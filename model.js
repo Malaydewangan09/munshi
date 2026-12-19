@@ -70,8 +70,8 @@ async function transcribeWithGroq(audio, fetchImpl) {
   return (await res.json()).text;
 }
 
-const askGroq = (model) => Object.assign(async function askGroqModel({ system, schema, text, audio }, fetchImpl) {
-  const spoken = audio ? `\nThe user's spoken question, transcribed: ${await transcribeWithGroq(audio, fetchImpl)}` : '';
+const askGroq = (model) => Object.assign(async function askGroqModel({ system, schema, text, transcript }, fetchImpl) {
+  const spoken = transcript ? `\nThe user's spoken question, transcribed: ${await transcript()}` : '';
   const body = await postJson(fetchImpl, `${GROQ_URL}/chat/completions`, { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, {
     model,
     temperature: 0.2,
@@ -122,7 +122,10 @@ export async function runPrompt(name, { text, audio }, fetchImpl = fetch, onSour
   const started = Date.now();
   const providers = availableProviders();
   if (!providers.length) throw new UpstreamError('No AI key is set on the server. Set GROQ_API_KEY or GEMINI_API_KEY.');
-  const prompt = { ...(await loadPrompt(name)), text, audio };
+  let heard;
+  // Every Groq model and retry reuses one transcription; Gemini takes the audio directly.
+  const transcript = audio ? () => (heard ??= transcribeWithGroq(audio, fetchImpl)) : null;
+  const prompt = { ...(await loadPrompt(name)), text, audio, transcript };
   for (const provider of providers) {
     try {
       for (let attempt = 1; attempt <= MODEL_ATTEMPTS; attempt++) {

@@ -26,10 +26,11 @@ test('marks a finding thin when it rests on one record, even if the model said s
 
 test('analyze returns patterns, turning points and blind spots with stable ids and month counts', async () => {
   const run = async () => ({ patterns: [modelFinding(['j-1'], ['c-1'])], turningPoints: [modelFinding([], ['c-1', 'c-2'])], blindSpots: [modelFinding(['j-1'], ['c-1', 'c-2'])], promises: [{ saidId: 'j-1', outcome: 'broken', didIds: ['c-1'] }, { saidId: 'x-1', outcome: 'kept', didIds: [] }] });
-  const result = await analyze({ whose: 'me', items: ITEMS }, run);
+  let sent;
+  const result = await analyze({ whose: 'me', items: ITEMS }, async (name, input) => { sent = JSON.parse(input.text); return run(name, input); });
   assert.deepEqual(result.findings.map((f) => f.id), ['p-1', 't-1', 'b-1']);
   assert.equal(result.promises.length, 1);
-  assert.equal(result.months.find((m) => m.month === '2026-09').weekendEvents, 2);
+  assert.equal(sent.months.find((m) => m.month === '2026-09').weekendEvents, 2);
 });
 
 test('the example question from the brief reaches the model with month counts', async () => {
