@@ -1,11 +1,12 @@
-import { parseFiles } from './lib/items.js';
+import { PHOTOS_FILE, PROMISES_FILE, parseFiles } from './lib/items.js';
+import { checkinsIcs } from './lib/checkins.js';
 
 const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-log.txt', 'retro.txt'];
 const GROUP_TITLES = { patterns: 'Patterns', turningPoints: 'Turning points', blindSpots: 'Blind spots: said vs did' };
 const EVIDENCE_SHOWN = 3;
 const $ = (id) => document.getElementById(id);
-const state = { items: [], findings: [], promises: [], source: null, isSignedIn: false };
-const SOURCE_NAMES = { journal: 'journal notes', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
+const state = { files: [], photoDays: '', items: [], findings: [], promises: [], goals: [], source: null, isSignedIn: false };
+const SOURCE_NAMES = { promise: 'typed promises', journal: 'journal notes', photos: 'photo days', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
 // Pre-ticks records that usually should not go into a public story: health, money trouble, close relationships.
 const SENSITIVE = /\b(therap\w*|doctor|hospital|clinic|dengue|fever|ill|sick|health|anxious|panic|scared|loan|debt|withdrawal|salary|breakup|divorce)\b/i;
 
@@ -220,18 +221,37 @@ function analyze() {
   $('analyze').click();
 }
 
+const MAX_TYPED_PROMISES = 20;
+
+// Typed promises have no date of their own, so they are filed on 1 January of the year under review.
+function promisesFile(year) {
+  const lines = $('promises-text').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, MAX_TYPED_PROMISES);
+  return lines.length ? [{ name: PROMISES_FILE, text: lines.map((l) => `${year}-01-01: Promised: ${l}`).join('\n') }] : [];
+}
+
+function reviewYear(files) {
+  const years = files.flatMap((f) => [...f.text.matchAll(/\b(20\d{2})[-/]\d{2}[-/]\d{2}/g)].map((m) => Number(m[1])));
+  return years.length ? Math.max(...years) : new Date().getFullYear();
+}
+
+function rebuildItems() {
+  const photos = state.photoDays ? [{ name: PHOTOS_FILE, text: state.photoDays }] : [];
+  const base = [...state.files, ...photos];
+  setItems(parseFiles([...promisesFile(reviewYear(base)), ...base]));
+}
+
 async function loadSample() {
   await ensureSignedIn();
-  const files = await Promise.all(SAMPLE_FILES.map(async (name) => ({ name, text: await (await fetch(`/sample/${name}`)).text() })));
-  setItems(parseFiles(files));
+  state.files = await Promise.all(SAMPLE_FILES.map(async (name) => ({ name, text: await (await fetch(`/sample/${name}`)).text() })));
+  rebuildItems();
   $('app').scrollIntoView({ behavior: 'smooth' });
   analyze();
 }
 
 async function readFiles(fileList) {
   await ensureSignedIn();
-  const files = await Promise.all([...fileList].map(async (file) => ({ name: file.name, text: await file.text() })));
-  setItems(parseFiles(files));
+  state.files = await Promise.all([...fileList].map(async (file) => ({ name: file.name, text: await file.text() })));
+  rebuildItems();
   if (state.items.length) analyze();
 }
 
@@ -246,7 +266,10 @@ $('drop').addEventListener('drop', (e) => {
 $('sample').addEventListener('click', loadSample);
 document.querySelectorAll('.open-sample').forEach((b) => b.addEventListener('click', loadSample));
 
+$('promises-text').addEventListener('input', () => { if (!state.findings.length) rebuildItems(); });
+
 $('analyze').addEventListener('click', () => busy($('analyze'), $('findings'), async () => {
+  rebuildItems();
   $('findings-section').hidden = false;
   const result = await api('analyze');
   state.findings = result.findings;
@@ -311,7 +334,22 @@ $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async (
     el('ol', {}, result.goals.map((g) => el('li', {}, [el('b', { textContent: g.title }), el('p', { textContent: g.why }), el('p', { textContent: `First step: ${g.firstStep}` })]))),
     sourceLine(),
   );
+  state.goals = result.goals;
+  $('checkins').hidden = result.goals.length === 0;
 }));
+
+// The check-ins land in the year after the latest record, so a review of 2026 schedules 2027.
+const nextYear = () => Math.max(new Date().getFullYear(), ...state.items.map((i) => Number(i.date?.slice(0, 4)) || 0)) + 1;
+
+$('checkins').addEventListener('click', () => {
+  const year = nextYear();
+  const blob = new Blob([checkinsIcs(state.goals, year)], { type: 'text/calendar' });
+  const link = el('a', { href: URL.createObjectURL(blob), download: `munshi-checkins-${year}.ics` });
+  link.click();
+  URL.revokeObjectURL(link.href);
+  $('checkins-note').hidden = false;
+  $('checkins-note').textContent = `Downloaded ${state.goals.length * 4} check-ins for ${year}: 15 March, June, September and December. Open the file to add them to Google Calendar, Apple Calendar or Outlook.`;
+});
 
 $('story').addEventListener('click', () => busy($('story'), $('story-out'), async () => {
   const result = await api('story', { audience: $('audience').value });
