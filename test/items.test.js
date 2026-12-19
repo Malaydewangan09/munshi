@@ -31,3 +31,10 @@ test('month stats count weekend events and keep sparse months visible', () => {
 });
 
 test('empty files give no items', () => assert.deepEqual(parseFiles([{ name: 'journal.txt', text: '' }]), []));
+
+test('repeated expense rows in one month merge into one item with count and total', () => {
+  const items = parseFiles([{ name: 'spend.csv', text: 'date,description,category,amount\n2026-09-03,Swiggy,Food,400\n2026-09-09,Swiggy,Food,600\n2026-10-01,Swiggy,Food,500' }]);
+  assert.equal(items.length, 2);
+  assert.match(items[0].text, /2 entries, Rs 1000/);
+  assert.equal(monthStats(items)[0].spend, 1000);
+});

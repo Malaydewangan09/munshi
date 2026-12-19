@@ -15,7 +15,7 @@ test('sends the prompt schema and parses the JSON answer', async () => {
     sent = JSON.parse(init.body);
     return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"title":"t","story":"s"}' }] } }] }) };
   };
-  const result = await runPrompt('story', { text: 'namaste' }, fakeFetch);
+  const result = await runPrompt('story', { text: 'schema input' }, fakeFetch);
   assert.equal(result.title, 't');
   assert.equal(sent.generationConfig.responseMimeType, 'application/json');
   assert.ok(sent.generationConfig.responseSchema.properties.story);
@@ -24,7 +24,7 @@ test('sends the prompt schema and parses the JSON answer', async () => {
 test('upstream failure becomes a plain message without the raw body', async () => {
   process.env.GEMINI_API_KEY = 'test-key'; delete process.env.GROQ_API_KEY;
   const fakeFetch = async () => ({ ok: false, status: 500, text: async () => 'internal stack trace' });
-  await assert.rejects(runPrompt('story', { text: 'x' }, fakeFetch), (err) => err instanceof UpstreamError && !err.message.includes('stack'));
+  await assert.rejects(runPrompt('story', { text: 'upstream failure input' }, fakeFetch), (err) => err instanceof UpstreamError && !err.message.includes('stack'));
 });
 
 test('rate limiter blocks after the limit within one window', () => {
@@ -39,7 +39,7 @@ test('retries once when the answer breaks the schema, then succeeds', async () =
   const answers = ['{"title":1}', '{"title":"t","story":"s"}'];
   let calls = 0;
   const fakeFetch = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: answers[calls++] }] } }] }) });
-  const result = await runPrompt('story', { text: 'x' }, fakeFetch);
+  const result = await runPrompt('story', { text: 'retry input' }, fakeFetch);
   assert.equal(calls, 2);
   assert.equal(result.title, 't');
 });
@@ -47,7 +47,7 @@ test('retries once when the answer breaks the schema, then succeeds', async () =
 test('gives up with a plain message when every answer is malformed', async () => {
   process.env.GEMINI_API_KEY = 'test-key'; delete process.env.GROQ_API_KEY;
   const fakeFetch = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'not json' }] } }] }) });
-  await assert.rejects(runPrompt('story', { text: 'x' }, fakeFetch), UpstreamError);
+  await assert.rejects(runPrompt('story', { text: 'malformed input' }, fakeFetch), UpstreamError);
 });
 
 test('falls back to the next provider when the first is down', async () => {
@@ -58,13 +58,34 @@ test('falls back to the next provider when the first is down', async () => {
     if (url.includes('groq')) return { ok: false, status: 503, text: async () => 'busy' };
     return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"title":"t","story":"s"}' }] } }] }) };
   };
-  const result = await runPrompt('story', { text: 'x' }, fakeFetch);
+  const result = await runPrompt('story', { text: 'fallback input' }, fakeFetch);
   assert.equal(result.title, 't');
-  assert.deepEqual(hosts, ['api.groq.com', 'generativelanguage.googleapis.com']);
+  assert.deepEqual(hosts, ['api.groq.com', 'api.groq.com', 'api.groq.com', 'generativelanguage.googleapis.com']);
   delete process.env.GROQ_API_KEY;
 });
 
 test('reports a clear error when no key is set', async () => {
   delete process.env.GROQ_API_KEY; delete process.env.GEMINI_API_KEY;
-  await assert.rejects(runPrompt('story', { text: 'x' }), /No AI key/);
+  await assert.rejects(runPrompt('story', { text: 'no key input' }), /No AI key/);
+});
+
+test('serves an identical request from memory without calling the model again', async () => {
+  process.env.GEMINI_API_KEY = 'test-key'; delete process.env.GROQ_API_KEY;
+  let calls = 0;
+  const fakeFetch = async () => { calls += 1; return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"title":"t","story":"s"}' }] } }] }) }; };
+  await runPrompt('story', { text: 'same input for cache' }, fakeFetch);
+  await runPrompt('story', { text: 'same input for cache' }, fakeFetch);
+  assert.equal(calls, 1);
+});
+
+test('moves through each free Groq model before Gemini', async () => {
+  process.env.GROQ_API_KEY = 'g'; process.env.GEMINI_API_KEY = 'm';
+  const models = [];
+  const fakeFetch = async (url, init) => {
+    if (url.includes('groq')) { models.push(JSON.parse(init.body).model); return { ok: false, status: 429, text: async () => 'limit' }; }
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"title":"t","story":"s"}' }] } }] }) };
+  };
+  await runPrompt('story', { text: 'fresh input for model chain' }, fakeFetch);
+  assert.equal(models.length, 3);
+  delete process.env.GROQ_API_KEY;
 });

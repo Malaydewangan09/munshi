@@ -33,7 +33,7 @@ function splitCsvLine(line) {
   return [...cells, cell.trim()];
 }
 
-function parseCsv(text) {
+function parseCsvRows(text) {
   const [header, ...rows] = text.trim().split(/\r?\n/);
   const columns = splitCsvLine(header).map((c) => c.toLowerCase());
   const find = (...names) => columns.findIndex((c) => names.some((n) => c.includes(n)));
@@ -43,7 +43,24 @@ function parseCsv(text) {
     const amount = Number(cells[at.amount]);
     const label = [cells[at.text], cells[at.category] && `(${cells[at.category]})`].filter(Boolean).join(' ');
     const isSpend = Number.isFinite(amount) && amount > 0 && !NOT_SPEND.test(cells[at.category] || '');
-    return { date: cells[at.date]?.slice(0, 10) || null, text: Number.isFinite(amount) ? `${label}: Rs ${amount}` : label, amount: isSpend ? amount : null };
+    return { date: cells[at.date]?.slice(0, 10) || null, label, amount: Number.isFinite(amount) ? amount : null, isSpend };
+  });
+}
+
+// Repeated rows in the same month (21 food orders) become one item with a count and total.
+function parseCsv(text) {
+  const groups = new Map();
+  for (const row of parseCsvRows(text)) {
+    const key = `${row.date?.slice(0, 7)}|${row.label}`;
+    if (!groups.has(key)) groups.set(key, { ...row, count: 0, total: 0 });
+    const group = groups.get(key);
+    group.count += 1;
+    group.total += row.amount || 0;
+  }
+  return [...groups.values()].map((g) => {
+    const money = g.amount === null ? '' : `Rs ${g.total}`;
+    const text = g.count > 1 ? `${g.label}: ${g.count} entries, ${money}` : `${g.label}${money && `: ${money}`}`;
+    return { date: g.date, text, amount: g.isSpend ? g.total : null };
   });
 }
 

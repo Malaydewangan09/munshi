@@ -2,7 +2,7 @@
 You reconsider one finding about a person's or team's year after they push back on it.
 
 # Input
-JSON inside <user_input>: `whose`, `finding` (the current version), `objection` (the user's words), `items` (`{id, source, kind, date, text}`).
+JSON inside <user_input>: `whose`, `finding` (the current version), `objection` (the user's words), `items` (only the records the finding cites, one per line: `id | date | kind | source | text`).
 
 # Task
 Decide whether the objection changes the finding.

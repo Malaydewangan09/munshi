@@ -7,7 +7,8 @@ const LEAK_WINDOW_WORDS = 4;
 
 export class PrivacyError extends Error {}
 
-const toModelItem = ({ id, source, kind, date, text }) => ({ id, source, kind, date, text });
+// One line per item keeps a full year inside small model context and rate limits.
+export const toModelItem = ({ id, source, kind, date, text }) => `${id} | ${date || 'undated'} | ${kind} | ${source} | ${text}`;
 const payload = (data) => ({ text: JSON.stringify(data) });
 
 /** Keeps only cited ids that exist, then downgrades weakly supported findings. Returns null when nothing valid is cited. */
@@ -42,7 +43,8 @@ export async function ask({ whose, items, findings, question, audio }, run) {
 
 export async function challenge({ whose, items, finding, objection }, run) {
   const knownIds = new Set(items.map((i) => i.id));
-  const result = await run('challenge', payload({ whose, finding, objection, items: items.map(toModelItem) }));
+  const cited = new Set([...finding.saidIds, ...finding.didIds]);
+  const result = await run('challenge', payload({ whose, finding, objection, items: items.filter((i) => cited.has(i.id)).map(toModelItem) }));
   if (result.decision === 'keep') return { decision: 'keep', reason: result.reason, finding };
   const revised = checkEvidence(result.finding, knownIds, finding.group) || { ...result.finding, saidIds: [], didIds: [], confidence: 'thin', thinReason: 'Based on your correction, not on the records.' };
   return { decision: 'revise', reason: result.reason, finding: { ...revised, id: finding.id, group: finding.group, version: finding.version + 1, changeReason: objection } };
@@ -82,8 +84,7 @@ export async function story({ whose, items, findings, audience }, run) {
   const privateItems = items.filter((i) => i.isPrivate);
   const privateIds = new Set(privateItems.map((i) => i.id));
   const shareableFindings = findings.filter((f) => ![...f.saidIds, ...f.didIds].some((id) => privateIds.has(id)));
-  const shareableItems = items.filter((i) => !i.isPrivate).map(toModelItem);
-  const result = await run('story', payload({ whose, audience, findings: shareableFindings, items: shareableItems }));
+  const result = await run('story', payload({ whose, audience, findings: shareableFindings }));
   if (findLeak(`${result.title} ${result.story}`, privateItems)) throw new PrivacyError('The story touched something you marked private, so it was held back. Try again.');
   return { ...result, withheldFindings: findings.length - shareableFindings.length };
 }
