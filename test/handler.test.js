@@ -2,12 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { handle } from '../handler.js';
+import { sessionCookie } from '../auth.js';
 
-async function call(path, { method = 'GET', body, runPrompt = async () => ({ status: 'ok' }) } = {}) {
-  const server = http.createServer((req, res) => handle(req, res, { runPrompt }));
+const ENV = { DEMO_USER: 'admin', DEMO_PASSWORD: 'admin', SESSION_SECRET: 'test-secret' };
+const SIGNED_IN = sessionCookie(ENV).split(';')[0];
+
+async function call(path, { method = 'GET', body, runPrompt = async () => ({ status: 'ok' }), cookie = SIGNED_IN } = {}) {
+  const server = http.createServer((req, res) => handle(req, res, { runPrompt, env: ENV }));
   await new Promise((r) => server.listen(0, r));
   try {
-    const res = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method, body });
+    const res = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method, body, headers: cookie ? { cookie } : {} });
     return { status: res.status, headers: res.headers, json: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text() };
   } finally {
     server.close();
@@ -67,4 +71,25 @@ test('accepts the action as a query parameter, as Vercel sometimes passes it', a
   const runPrompt = async () => ({ patterns: [], turningPoints: [], blindSpots: [], promises: [] });
   assert.equal((await post('/api/[action]?action=analyze', VALID, runPrompt)).status, 200);
   assert.equal((await post('/api/[action]?action=delete', VALID, runPrompt)).status, 404);
+});
+
+test('the api refuses requests without a session', async () => {
+  const res = await call('/api/analyze', { method: 'POST', body: JSON.stringify(VALID), cookie: '' });
+  assert.equal(res.status, 401);
+});
+
+test('a forged or expired session cookie is refused', async () => {
+  const forged = `munshi_session=${Date.now() + 1e6}.not-the-signature`;
+  assert.equal((await call('/api/analyze', { method: 'POST', body: JSON.stringify(VALID), cookie: forged })).status, 401);
+  const expired = sessionCookie(ENV, Date.now() - 13 * 3_600_000).split(';')[0];
+  assert.equal((await call('/api/analyze', { method: 'POST', body: JSON.stringify(VALID), cookie: expired })).status, 401);
+});
+
+test('login sets an httponly session cookie only for the right password', async () => {
+  const wrong = await call('/api/login', { method: 'POST', body: JSON.stringify({ username: 'admin', password: 'nope' }), cookie: '' });
+  assert.equal(wrong.status, 401);
+  assert.equal(wrong.headers.get('set-cookie'), null);
+  const right = await call('/api/login', { method: 'POST', body: JSON.stringify({ username: 'admin', password: 'admin' }), cookie: '' });
+  assert.equal(right.status, 200);
+  assert.match(right.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Strict/);
 });
