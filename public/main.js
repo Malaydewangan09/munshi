@@ -659,8 +659,8 @@ $('story').addEventListener('click', () => busy($('story'), $('story-out'), asyn
   const withheld = result.withheldFindings ? `${result.withheldFindings} finding(s) left out because they rest on private records.` : 'Nothing private was used.';
   $('story-out').replaceChildren(
     el('p', { className: 'hint', textContent: withheld }),
-    el('article', { className: 'story' }, [el('h3', { textContent: result.title }), el('p', { textContent: result.story })]),
-    shareRow(`${result.title}\n\n${result.story}`),
+    el('article', { className: 'story' }, [el('h3', { textContent: result.title }), el('p', { textContent: withoutIds(result.story) })]),
+    shareRow(`${result.title}\n\n${withoutIds(result.story)}`),
     sourceLine(),
   );
   note('story', 'story ready');
@@ -669,7 +669,8 @@ $('story').addEventListener('click', () => busy($('story'), $('story-out'), asyn
 fetch('/api/session').then((res) => res.json()).then(({ isSignedIn }) => {
   state.isSignedIn = isSignedIn;
   if (!isSignedIn) ensureSignedIn({ focus: false });
-}).catch(() => ensureSignedIn({ focus: false }));
+}).catch(() => ensureSignedIn({ focus: false }))
+  .finally(() => $('app').removeAttribute('aria-busy'));
 
 // The landing page links to /app.html?sample=1 so one click opens Meera's year.
 if (new URLSearchParams(location.search).has('sample')) loadSample();
