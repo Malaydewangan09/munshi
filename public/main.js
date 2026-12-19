@@ -151,7 +151,7 @@ function setItems(items) {
   $('analyze').disabled = items.length === 0;
   setLocked(true);
   note('data', items.length ? `${items.length} records loaded` : 'start here');
-  $('analyze-status').textContent = items.length ? '' : 'No dated records found in those files.';
+  $('analyze-status').textContent = items.length || !state.files.length ? '' : 'No dated records found in those files.';
 }
 
 function evidenceRow(id, kind) {
@@ -455,6 +455,13 @@ function toggleRecording(button, statusTarget, onAudio) {
 
 $('mic').addEventListener('click', toggleRecording($('mic'), $('answer'), (audio) => busy($('mic'), $('answer'), async () => showAnswer(await api('ask', { audio })))));
 
+// A question typed into the talk box is the most common slip, so it gets its own hint.
+function emptyTalkHint(account = '') {
+  return account.trim().endsWith('?')
+    ? 'That reads like a question. First tell Munshi what happened this year: promises, busy months, money, habits. Then ask it in the ask tab.'
+    : 'Munshi could not find anything dated or specific in that. Try naming a few months or numbers.';
+}
+
 // Talk: a free account of the year, typed or spoken, becomes dated said/did records the rest of the app can check.
 async function tell(button, extra) {
   await ensureSignedIn();
@@ -464,7 +471,7 @@ async function tell(button, extra) {
     rebuildItems();
     $('talk-status').replaceChildren(el('p', { className: 'hint', textContent: records.length
       ? `Munshi turned your description into ${records.length} records. They are generated from what you said, not from files.`
-      : 'Munshi could not find anything dated or specific in that. Try naming a few months or numbers.' }));
+      : emptyTalkHint(extra.account) }));
     if (records.length) analyze();
   });
 }
