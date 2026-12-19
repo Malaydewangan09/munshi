@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const state = { items: [], findings: [], promises: [], source: null };
 const SOURCE_NAMES = { journal: 'journal notes', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
 // Pre-ticks records that usually should not go into a public story: health, money trouble, close relationships.
-const SENSITIVE = /therap|doctor|hospital|clinic|dengue|fever|ill|health|anxious|panic|scared|loan|debt|withdraw|rent|salary|birthday|breakup|divorce/i;
+const SENSITIVE = /\b(therap\w*|doctor|hospital|clinic|dengue|fever|ill|sick|health|anxious|panic|scared|loan|debt|withdrawal|salary|breakup|divorce)\b/i;
 
 function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
@@ -129,7 +129,8 @@ function renderFindings() {
 
 function renderPrivacy() {
   const cited = new Set(state.findings.flatMap((f) => [...f.saidIds, ...f.didIds]));
-  const used = state.items.filter((i) => cited.has(i.id));
+  // Calendar and log entries rarely say anything personal, so only written notes and sensitive records are listed.
+  const used = state.items.filter((i) => cited.has(i.id) && (i.kind === 'said' || SENSITIVE.test(i.text)));
   used.forEach((i) => { if (SENSITIVE.test(i.text)) i.isPrivate = true; });
   $('private-list').replaceChildren(...used.map((item) => {
     const box = el('input', { type: 'checkbox', checked: item.isPrivate });
