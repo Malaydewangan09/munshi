@@ -3,7 +3,7 @@
 <h1 align="center">Munshi</h1>
 
 <p align="center">He keeps your year's hisaab: what you said, against what you did.<br>
-<a href="https://munshi-said-did.vercel.app">Live demo</a> · <a href="prompts">Prompts</a> · <a href="test">Tests</a></p>
+<a href="https://munshi-said-did.vercel.app">Live demo</a> (test login: admin / admin) · <a href="prompts">Prompts</a> · <a href="test">Tests</a></p>
 
 <p align="center"><img src="docs/landing.png" alt="Munshi landing page with the live app inside a blue frame" width="820"></p>
 
@@ -58,14 +58,15 @@ One prompt per job in `prompts/`, each with a role, input, task, rules ordered M
 |---|---|
 | Code quality | Small single-job modules: `handler.js` routes, `start.js` local server, `validate.js` boundary checks, `services/year.js` rules, `model.js` model client (Groq first, Gemini fallback), `public/lib/items.js` parsing. Named constants, typed errors, zero dependencies |
 | Problem alignment | Requirements map above |
-| Security | CSP, HSTS, frame and referrer headers, rate limit, allowlist validation of every field, user data fenced in `<user_input>`, private data never sent to the story prompt, key only in env, internal errors never reach the client |
+| Security | Sign-in checked in constant time against env vars, signed HttpOnly SameSite=Strict session cookie with expiry and no server state, login rate limited, CSP, HSTS, frame and referrer headers, rate limit, allowlist validation of every field, user data fenced in `<user_input>`, private data never sent to the story prompt, key only in env, internal errors never reach the client |
 | Efficiency | Parsing and counting in code, one model call per action, prompt files cached, 25s timeout, stateless server, input capped at 500 items |
-| Testing | `npm test`: 42 tests, Node built-in runner, no network |
+| Testing | `npm test`: 48 tests, Node built-in runner, no network |
 | Accessibility | Semantic sections and headings, labelled inputs, `aria-live` results, focus moves to findings, keyboard-operable voice input, evidence marked by text not colour alone, light and dark contrast, reduced motion |
 
 ## Run
 ```
 export GROQ_API_KEY=...      # and/or GEMINI_API_KEY
+export DEMO_USER=admin DEMO_PASSWORD=admin SESSION_SECRET=$(openssl rand -base64 32)
 npm start      # http://localhost:8080
 npm test
 ```
