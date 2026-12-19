@@ -27,7 +27,7 @@ async function api(action, extra) {
 
 async function busy(button, target, work) {
   button.disabled = true;
-  target.replaceChildren(el('p', { className: 'status', textContent: 'Reading your records...' }));
+  target.replaceChildren(el('p', { className: 'status', textContent: 'Munshi is reading your records...' }));
   target.setAttribute('aria-busy', 'true');
   try {
     await work();
@@ -57,7 +57,7 @@ function setItems(items) {
 function evidenceList(saidIds, didIds) {
   const row = (id, kind) => {
     const item = byId(id);
-    return item && el('li', { className: kind }, [el('b', { textContent: `${kind === 'said' ? 'Said' : 'Did'} ${item.date || ''}: ` }), item.text]);
+    return item && el('li', { className: kind }, [el('b', { textContent: `${kind === 'said' ? 'Said' : 'Did'} ${item.date || ''}: ` }), el('span', { textContent: item.text })]);
   };
   return el('ul', { className: 'evidence', ariaLabel: 'Evidence' }, [...saidIds.map((id) => row(id, 'said')), ...didIds.map((id) => row(id, 'did'))]);
 }
@@ -68,7 +68,7 @@ function findingCard(finding) {
     isThin && el('span', { className: 'badge thin', textContent: 'Thin evidence' }),
     finding.version > 1 && el('span', { className: 'badge version', textContent: `Revised v${finding.version}` }),
   ].filter(Boolean);
-  const card = el('article', { className: `finding${isThin ? ' thin' : ''}` }, [
+  const card = el('article', { className: `finding${isThin ? ' thin' : ''}${finding.group === 'blindSpots' ? ' blind' : ''}` }, [
     el('h4', { textContent: finding.title }),
     badges.length ? el('p', {}, badges) : null,
     el('p', { textContent: finding.observation }),
@@ -122,6 +122,11 @@ $('files').addEventListener('change', async (e) => {
   setItems(parseFiles(files));
 });
 $('sample').addEventListener('click', loadSample);
+document.querySelectorAll('.open-sample').forEach((b) => b.addEventListener('click', async () => {
+  await loadSample();
+  $('app').scrollIntoView({ behavior: 'smooth' });
+  $('analyze').focus({ preventScroll: true });
+}));
 
 $('analyze').addEventListener('click', () => busy($('analyze'), $('findings'), async () => {
   $('findings-section').hidden = false;
@@ -135,7 +140,7 @@ function showAnswer(answer) {
   const label = { thin: 'Thin evidence', off_topic: 'Outside your records' }[answer.status];
   $('answer').replaceChildren(
     label ? el('span', { className: 'badge thin', textContent: label }) : null,
-    el('p', { textContent: answer.answer }),
+    el('div', { className: 'reply' }, [el('img', { src: '/munshi.svg', alt: '' }), el('div', {}, [el('p', { className: 'who', textContent: 'munshi' }), el('p', { textContent: answer.answer })])]),
     evidenceList(answer.saidIds, answer.didIds),
   );
 }

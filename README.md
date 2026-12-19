@@ -1,4 +1,4 @@
-# Hisaab
+# Munshi
 
 "Saal ka hisaab": settling the year's account. An honest year-in-review assistant. It reads what you said (journal, resolutions, retros) against what you did (calendar, expenses, project log), finds patterns, turning points and blind spots with the evidence for each, and turns them into a plan you can keep and a story you can share.
 
@@ -7,7 +7,7 @@ Live: https://hisaab-sigma-eight.vercel.app
 ## Why
 The problem: "Build a GenAI-powered assistant that turns a person's or team's year into honest, insight-rich reflection... with every insight tied to specific evidence and a plain admission when the evidence is thin."
 
-Meera, 31, a freelance designer in Pune, feels her year was exhausting but cannot say why. Her journal and retros say "no weekend work" five times. Her calendar has 18 weekend client events from August to December. Hisaab shows her that, kindly, with the records side by side.
+Meera, 31, a freelance designer in Pune, feels her year was exhausting but cannot say why. Her journal and retros say "no weekend work" five times. Her calendar has 18 weekend client events from August to December. Munshi shows her that, kindly, with the records side by side.
 
 ## How it works
 1. **Bring**: upload `.txt` notes, `.ics` calendar, `.csv` expenses or activity, project logs, retros. Or load Meera's sample year. Files are parsed in the browser into dated items with ids (`j-3`, `c-41`). Mark any item private.
