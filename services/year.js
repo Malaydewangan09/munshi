@@ -1,4 +1,4 @@
-import { MAX_EVIDENCE_IDS, MAX_TALK_RECORDS } from '../config.js';
+import { MAX_EVIDENCE_IDS, MAX_RESEARCH_OPTIONS, MAX_RESEARCH_SOURCES, MAX_TALK_RECORDS } from '../config.js';
 import { MAX_ITEM_CHARS, monthStats } from '../public/lib/items.js';
 
 export const GROUPS = Object.freeze({ patterns: 'p', turningPoints: 't', blindSpots: 'b' });
@@ -110,4 +110,30 @@ export async function story({ whose, items, findings, audience }, run) {
 // Models still reach for em and en dashes, which read as machine-written in a story people share.
 function plainDashes(text) {
   return text.replace(/\s*[\u2013\u2014]\s*/g, ', ');
+}
+
+export const NO_SOURCES = 'I could not find solid sources for this.';
+
+const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return null; } };
+
+/**
+ * Keeps only options backed by a page the search returned, and always links that page, never the model's URL.
+ * A model URL matches a source by exact address or, for redirect links such as Google's, by site name.
+ */
+export function backedOptions(options, sources) {
+  const byUrl = new Map(sources.map((s) => [s.url, s]));
+  const bySite = new Map(sources.flatMap((s) => [hostOf(s.url), s.title.replace(/^www\./, '')].map((key) => [key, s])));
+  return options
+    .map((o) => ({ ...o, source: byUrl.get(o.url) || bySite.get(hostOf(o.url)) }))
+    .filter((o) => o.source)
+    .slice(0, MAX_RESEARCH_OPTIONS)
+    .map((o) => ({ title: o.title, detail: o.detail, url: o.source.url }));
+}
+
+/** Looks up concrete first steps for one goal on the live web. Every returned link comes from search metadata. */
+export async function research({ whose, goal }, _run, search) {
+  const { answer, sources } = await search('research', payload({ whose, goal }));
+  const unique = [...new Map(sources.map((s) => [s.url, s])).values()].slice(0, MAX_RESEARCH_SOURCES);
+  const options = backedOptions(answer.options, unique);
+  return options.length ? { summary: answer.summary, options, sources: unique } : { summary: NO_SOURCES, options: [], sources: unique };
 }

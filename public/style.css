@@ -396,3 +396,10 @@ a.pill { background: var(--ink); color: var(--bg); border-radius: var(--pill); t
 .preview-input { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--muted); font-size: 14px; }
 .preview-buttons { display: flex; gap: 18px; align-items: center; margin: 12px 0 0; font-size: 14px; font-weight: 600; }
 .preview-btn { background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: var(--pill); }
+
+/* live research on a plan goal */
+.research-wrap { margin-top: 10px; }
+.research .options { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.research .options li { background: var(--soft); border-radius: 12px; padding: 12px 14px; }
+.research .options a { font-weight: 600; color: var(--said); }
+.research .options p { margin: 4px 0 0; font-size: 14px; }

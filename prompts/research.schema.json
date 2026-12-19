@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": { "type": "string" },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "detail": { "type": "string" },
+          "url": { "type": "string" }
+        },
+        "required": ["title", "detail", "url"]
+      }
+    }
+  },
+  "required": ["summary", "options"]
+}

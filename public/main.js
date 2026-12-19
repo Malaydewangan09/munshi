@@ -199,6 +199,41 @@ function findingCard(finding, isOpen = false) {
   return card;
 }
 
+// Record ids belong in the evidence list; in a sentence they read like a log line.
+const ID_LIST = /\s*\((?:[a-z]-\d{1,4}(?:\s*(?:,|and|to)\s*)?)+\)/g;
+const withoutIds = (text) => text.replace(ID_LIST, '').replace(/\s+([,.])/g, '$1');
+
+// Only links from the search results are shown; the server drops any option whose link is not among them.
+function safeUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return ['https:', 'http:'].includes(parsed.protocol) ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function researchBlock(goal) {
+  const out = el('div', { className: 'research', ariaLive: 'polite' });
+  const button = el('button', { type: 'button', className: 'soft', textContent: 'do the first step for me' });
+  button.addEventListener('click', () => busy(button, out, async () => {
+    const result = await api('research', { goal: { title: goal.title, why: goal.why, firstStep: goal.firstStep }, items: undefined, findings: undefined });
+    const options = result.options.map((o) => {
+      const url = safeUrl(o.url);
+      return el('li', {}, [
+        url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: o.title }) : el('b', { textContent: o.title }),
+        el('p', { textContent: o.detail }),
+      ]);
+    });
+    out.replaceChildren(
+      el('p', { className: 'hint', textContent: result.summary }),
+      options.length ? el('ul', { className: 'options' }, options) : null,
+      el('p', { className: 'source', textContent: `Searched live just now. ${result.sources.length} source${result.sources.length === 1 ? '' : 's'}. Check prices on the links before you book.` }),
+    );
+  }));
+  return el('div', { className: 'research-wrap' }, [button, out]);
+}
+
 function challengeForm(finding, card) {
   const input = el('input', { maxLength: 1000, id: `obj-${finding.id}` });
   const status = el('p', { className: 'status', role: 'status' });
@@ -212,7 +247,7 @@ function challengeForm(finding, card) {
       state.findings = state.findings.map((f) => (f.id === finding.id ? result.finding : f));
       const fresh = findingCard(result.finding, true);
       card.replaceWith(fresh);
-      fresh.querySelector('.question').after(el('p', { className: 'status', role: 'status', textContent: result.decision === 'keep' ? `Kept: ${result.reason}` : `Updated: ${result.reason}` }), sourceLine() || '');
+      fresh.querySelector('.question').after(el('p', { className: 'status', role: 'status', textContent: result.decision === 'keep' ? `Kept: ${withoutIds(result.reason)}` : `Updated: ${withoutIds(result.reason)}` }), sourceLine() || '');
     });
   });
   return el('details', { className: 'push' }, [el('summary', { textContent: 'push back' }), form]);
@@ -488,7 +523,7 @@ $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async (
   const result = await api('plan', { promises: state.promises, items: saidItems.length ? saidItems : state.items });
   $('plan-out').replaceChildren(
     el('p', { className: 'hint', textContent: result.note }),
-    el('ol', {}, result.goals.map((g) => el('li', {}, [el('b', { textContent: g.title }), el('p', { textContent: g.why }), el('p', { textContent: `First step: ${g.firstStep}` })]))),
+    el('ol', {}, result.goals.map((g) => el('li', {}, [el('b', { textContent: g.title }), el('p', { textContent: g.why }), el('p', { textContent: `First step: ${g.firstStep}` }), researchBlock(g)]))),
     sourceLine(),
   );
   state.goals = result.goals;
