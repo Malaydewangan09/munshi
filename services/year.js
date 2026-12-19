@@ -1,3 +1,4 @@
+import { MAX_EVIDENCE_IDS } from '../config.js';
 import { monthStats } from '../public/lib/items.js';
 
 export const GROUPS = Object.freeze({ patterns: 'p', turningPoints: 't', blindSpots: 'b' });
@@ -13,8 +14,9 @@ const payload = (data) => ({ text: JSON.stringify(data) });
 
 /** Keeps only cited ids that exist, then downgrades weakly supported findings. Returns null when nothing valid is cited. */
 export function checkEvidence(finding, knownIds, group) {
-  const saidIds = finding.saidIds.filter((id) => knownIds.has(id));
-  const didIds = finding.didIds.filter((id) => knownIds.has(id));
+  const known = (ids) => [...new Set(ids)].filter((id) => knownIds.has(id)).slice(0, MAX_EVIDENCE_IDS);
+  const saidIds = known(finding.saidIds);
+  const didIds = known(finding.didIds);
   if (saidIds.length + didIds.length === 0) return null;
   const checked = { ...finding, saidIds, didIds };
   if (group === 'blindSpots' && (!saidIds.length || !didIds.length)) return { ...checked, confidence: 'thin', thinReason: 'Only one side, said or did, has records.' };

@@ -9,6 +9,8 @@ export const GROQ_TRANSCRIBE_MODEL = 'whisper-large-v3';
 export const MODEL_TIMEOUT_MS = 25_000;
 export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 export const MAX_TEXT_CHARS = 2_000;
+// Evidence ids kept per side of a finding; the page sends findings back, and the validator holds them to this.
+export const MAX_EVIDENCE_IDS = 50;
 export const ALLOWED_AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav'];
 export const RATE_LIMIT = { windowMs: 60_000, max: 20 };
 export const MODEL_ATTEMPTS = 2;

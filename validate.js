@@ -1,4 +1,4 @@
-import { ALLOWED_AUDIO_TYPES, MAX_TEXT_CHARS } from './config.js';
+import { ALLOWED_AUDIO_TYPES, MAX_EVIDENCE_IDS, MAX_TEXT_CHARS } from './config.js';
 import { MAX_ITEMS, MAX_ITEM_CHARS, SOURCES } from './public/lib/items.js';
 import { GROUPS } from './services/year.js';
 
@@ -16,7 +16,7 @@ function require(condition, message) {
 }
 
 const isShortText = (value, max = MAX_TEXT_CHARS) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-const isIdList = (value) => Array.isArray(value) && value.length <= 50 && value.every((id) => ITEM_ID.test(id));
+const isIdList = (value) => Array.isArray(value) && value.length <= MAX_EVIDENCE_IDS && value.every((id) => ITEM_ID.test(id));
 
 function cleanItem(item) {
   require(item && ITEM_ID.test(item.id) && SOURCES[item.source], 'Each item needs a valid id and source.');

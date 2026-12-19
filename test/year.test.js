@@ -85,3 +85,10 @@ test('the story never ships em or en dashes', async () => {
   assert.equal(result.title, 'A year, mostly');
   assert.equal(result.story, 'I kept going, then stopped.');
 });
+
+test('a finding never carries more evidence ids than the next request accepts', () => {
+  const ids = Array.from({ length: 65 }, (_, i) => `c-${i + 1}`);
+  const checked = checkEvidence({ saidIds: ['j-1', 'j-1'], didIds: ids }, new Set(['j-1', ...ids]), 'patterns');
+  assert.equal(checked.didIds.length, 50);
+  assert.deepEqual(checked.saidIds, ['j-1']);
+});
