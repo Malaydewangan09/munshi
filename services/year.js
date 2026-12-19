@@ -116,6 +116,8 @@ function plainDashes(text) {
 export const NO_SOURCES = 'I could not find solid sources for this.';
 const MAX_RESEARCH_OPTIONS = 3;
 const MAX_DETAIL_CHARS = 300;
+// Search snippets arrive as page markdown; headings and emphasis marks read as noise in a short summary.
+const plainSnippet = (text) => String(text || '').replace(/[#*_>`|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_DETAIL_CHARS);
 const isWebLink = (url) => { try { return ['http:', 'https:'].includes(new URL(url).protocol); } catch { return false; } };
 
 /** Looks up a first step for one plan goal on the live web. Every option is a page the search returned, with its own link. */
@@ -124,6 +126,6 @@ export async function research({ goal }, _run, search = searchWeb) {
   const options = results
     .filter((r) => typeof r.title === 'string' && isWebLink(r.url))
     .slice(0, MAX_RESEARCH_OPTIONS)
-    .map((r) => ({ title: r.title, detail: String(r.content || '').slice(0, MAX_DETAIL_CHARS), url: r.url }));
+    .map((r) => ({ title: r.title, detail: plainSnippet(r.content), url: r.url }));
   return options.length ? { summary: answer || 'Here is what the search found.', options, sources: options.map(({ title, url }) => ({ title, url })) } : { summary: NO_SOURCES, options: [], sources: [] };
 }
