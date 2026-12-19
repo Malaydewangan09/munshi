@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { GEMINI_MODEL, CACHE_ENTRIES, CEREBRAS_MODEL, GROQ_LAST_RESORT_MODEL, GROQ_SEARCH_MODEL, GROQ_MAX_OUTPUT_TOKENS, GROQ_PRIMARY_MODEL, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
+import { GEMINI_MODEL, CACHE_ENTRIES, CEREBRAS_MODEL, GROQ_LAST_RESORT_MODEL, GROQ_SEARCH_MODELS, GROQ_MAX_OUTPUT_TOKENS, GROQ_PRIMARY_MODEL, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
 import { findSchemaErrors } from './schema.js';
 
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
@@ -166,16 +166,15 @@ const firstJsonObject = (text) => {
   return start >= 0 && end > start ? text.slice(start, end + 1) : null;
 };
 
-async function searchWithGroq({ system, text }, fetchImpl) {
+const searchWithGroq = (model) => Object.assign(async function searchWithGroqModel({ system, text }, fetchImpl) {
   const body = await postJson(fetchImpl, `${GROQ_URL}/chat/completions`, { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, {
-    model: GROQ_SEARCH_MODEL,
+    model,
     temperature: 0.2,
     messages: [{ role: 'system', content: system }, { role: 'user', content: fence(text) }],
   });
   const message = body.choices?.[0]?.message;
   return { text: message?.content, sources: collectSources(message?.executed_tools || []) };
-}
-searchWithGroq.label = GROQ_SEARCH_MODEL;
+}, { label: model });
 
 async function searchWithGemini({ system, text }, fetchImpl) {
   const body = await postJson(fetchImpl, GEMINI_URL, { 'x-goog-api-key': process.env.GEMINI_API_KEY }, {
@@ -195,7 +194,7 @@ searchWithGemini.label = `${GEMINI_MODEL} with Google Search`;
  */
 export async function searchPrompt(name, { text }, fetchImpl = fetch, onSource = () => {}) {
   const started = Date.now();
-  const searchers = [process.env.GROQ_API_KEY && searchWithGroq, process.env.GEMINI_API_KEY && searchWithGemini].filter(Boolean);
+  const searchers = [...(process.env.GROQ_API_KEY ? GROQ_SEARCH_MODELS.map(searchWithGroq) : []), process.env.GEMINI_API_KEY && searchWithGemini].filter(Boolean);
   if (!searchers.length) throw new UpstreamError('No AI key is set on the server. Set GROQ_API_KEY or GEMINI_API_KEY.');
   const { system, schema } = await loadPrompt(name);
   for (const searcher of searchers) {
