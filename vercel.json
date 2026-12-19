@@ -36,6 +36,15 @@
           "value": "microphone=(self), camera=(), geolocation=()"
         }
       ]
+    },
+    {
+      "source": "/(px/.*|munshi.svg|sample/.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=86400"
+        }
+      ]
     }
   ]
 }

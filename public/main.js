@@ -308,9 +308,14 @@ $('drop').addEventListener('drop', (e) => {
   readFiles(e.dataTransfer.files);
 });
 $('sample').addEventListener('click', loadSample);
-document.querySelectorAll('.open-sample').forEach((b) => b.addEventListener('click', loadSample));
 
-$('promises-text').addEventListener('input', () => { if (!state.findings.length) rebuildItems(); });
+const TYPING_PAUSE_MS = 300;
+let promisesTimer = null;
+// Re-parsing every file on each keystroke is wasted work; wait for a pause in typing.
+$('promises-text').addEventListener('input', () => {
+  clearTimeout(promisesTimer);
+  promisesTimer = setTimeout(() => { if (!state.findings.length) rebuildItems(); }, TYPING_PAUSE_MS);
+});
 
 $('analyze').addEventListener('click', () => busy($('analyze'), $('findings'), async () => {
   rebuildItems();
@@ -397,7 +402,9 @@ $('talk-go').addEventListener('click', () => {
 $('talk-mic').addEventListener('click', toggleRecording($('talk-mic'), $('talk-status'), (audio) => tell($('talk-mic'), { audio })));
 
 $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async () => {
-  const result = await api('plan', { promises: state.promises });
+  // The plan only reads promises, so it sends the said records instead of the whole year.
+  const saidItems = state.items.filter((i) => i.kind === 'said');
+  const result = await api('plan', { promises: state.promises, items: saidItems.length ? saidItems : state.items });
   $('plan-out').replaceChildren(
     el('p', { className: 'hint', textContent: result.note }),
     el('ol', {}, result.goals.map((g) => el('li', {}, [el('b', { textContent: g.title }), el('p', { textContent: g.why }), el('p', { textContent: `First step: ${g.firstStep}` })]))),
@@ -434,3 +441,6 @@ fetch('/api/session').then((res) => res.json()).then(({ isSignedIn }) => {
   state.isSignedIn = isSignedIn;
   if (!isSignedIn) ensureSignedIn({ focus: false });
 }).catch(() => ensureSignedIn({ focus: false }));
+
+// The landing page links to /app.html?sample=1 so one click opens Meera's year.
+if (new URLSearchParams(location.search).has('sample')) loadSample();
