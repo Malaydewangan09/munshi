@@ -15,15 +15,3 @@ if (shouldAnimate && 'IntersectionObserver' in window) {
     observer.observe(node);
   });
 }
-
-// Sidebar rows scroll the app's own pane instead of the page.
-const panes = document.getElementById('panes');
-document.querySelectorAll('.side a.side-row').forEach((row) => {
-  row.addEventListener('click', (event) => {
-    event.preventDefault();
-    const section = document.querySelector(row.getAttribute('href'))?.closest('section');
-    if (!section || section.hidden) return;
-    document.querySelectorAll('.side a.side-row').forEach((r) => r.classList.toggle('is-active', r === row));
-    panes.scrollTo({ top: section.offsetTop - panes.offsetTop, behavior: shouldAnimate ? 'smooth' : 'auto' });
-  });
-});

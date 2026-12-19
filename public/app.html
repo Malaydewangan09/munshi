@@ -13,30 +13,28 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="app-page">
-<a class="skip" href="#bring-h">Skip to the app</a>
-<nav class="nav app-nav" aria-label="Main">
-  <a class="brand" href="/"><img src="/munshi.svg" alt="" width="30" height="28">munshi</a>
-  <div class="links">
-    <a href="/#how">how it works</a>
-    <a href="https://github.com/Malaydewangan09/munshi/tree/main/prompts">prompts</a>
-  </div>
-</nav>
-<div class="app-shell">
-  <main class="window" id="app">
-    <div class="bar" aria-hidden="true"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title">munshi</span><span class="live">the real app. try Meera's year.</span></div>
+<a class="skip" href="#panes">Skip to the app</a>
+<div class="dash" id="app">
+    <nav class="side" aria-label="Munshi views">
+      <a class="side-brand" href="/"><img src="/munshi.svg" alt="" width="30" height="28">munshi</a>
+      <button type="button" class="side-row" data-view="overview" disabled><img src="/px/retro.svg" alt="" width="26" height="26"><span><b>overview</b><small id="tab-overview-note">after you bring your year</small></span></button>
+      <button type="button" class="side-row" data-view="findings" disabled><img src="/px/journal.svg" alt="" width="26" height="26"><span><b>findings</b><small id="tab-findings-note">patterns, turning points, blind spots</small></span></button>
+      <button type="button" class="side-row" data-view="ask" disabled><img src="/px/voice.svg" alt="" width="26" height="26"><span><b>ask</b><small id="tab-ask-note">in Hindi or English</small></span></button>
+      <button type="button" class="side-row" data-view="plan" disabled><img src="/px/calendar.svg" alt="" width="26" height="26"><span><b>plan</b><small id="tab-plan-note">sized to what you kept</small></span></button>
+      <button type="button" class="side-row" data-view="story" disabled><img src="/px/expenses.svg" alt="" width="26" height="26"><span><b>story</b><small id="tab-story-note">private stays private</small></span></button>
+      <span class="side-gap"></span>
+      <button type="button" class="side-row" data-view="data" aria-current="page"><img src="/munshi.svg" alt="" width="26" height="26"><span><b>your data</b><small id="tab-data-note">start here</small></span></button>
+      <a class="side-home" href="/">back to home</a>
+    </nav>
+    <main class="panes" id="panes">
+    <section id="overview-section" class="pane view" data-view="overview" aria-labelledby="overview-h" hidden>
+      <h2 id="overview-h" tabindex="-1">your year</h2>
+      <div id="overview"></div>
+      <button type="button" class="next" data-go="findings">next: read every finding</button>
+    </section>
 
-    <div class="app">
-      <aside class="side" aria-label="Munshi sections">
-        <a class="side-row is-active" href="#bring-h"><img src="/munshi.svg" alt="" width="30" height="28"><span><b>munshi</b><small class="wait">waiting for you: open Meera's year</small></span><i class="ping" aria-hidden="true"></i></a>
-        <a class="side-row" href="#findings-h"><img src="/px/journal.svg" alt="" width="26" height="26"><span><b>findings</b><small>patterns, turning points, blind spots</small></span></a>
-        <a class="side-row" href="#ask-h"><img src="/px/voice.svg" alt="" width="26" height="26"><span><b>ask</b><small>which months drained me most?</small></span></a>
-        <a class="side-row" href="#plan-h"><img src="/px/calendar.svg" alt="" width="26" height="26"><span><b>plan</b><small>sized to what you kept</small></span></a>
-        <a class="side-row" href="#story-h"><img src="/px/retro.svg" alt="" width="26" height="26"><span><b>story</b><small>private stays private</small></span></a>
-        <label class="connect" for="files">add your files <img src="/px/journal.svg" alt="" width="14" height="14"><img src="/px/calendar.svg" alt="" width="14" height="14"><img src="/px/expenses.svg" alt="" width="14" height="14"></label>
-      </aside>
-      <div class="panes" id="panes">
-    <section class="pane" aria-labelledby="bring-h">
-      <h2 id="bring-h">bring your year</h2>
+    <section id="data-section" class="pane view" data-view="data" aria-labelledby="bring-h">
+      <h2 id="bring-h" tabindex="-1">bring your year</h2>
       <p class="hint">Journal or notes (.txt), calendar export (.ics), expense or activity CSV, project log, retros.</p>
       <fieldset class="whose">
         <legend>Whose year?</legend>
@@ -66,16 +64,17 @@
         <details><summary id="items-summary"></summary><ul id="items" class="items"></ul></details>
       </div>
       <button id="analyze" type="button" disabled>Find patterns, turning points and blind spots</button>
-      <p id="analyze-status" class="status" role="status"></p>
+      <div id="analyze-status" class="status" role="status"></div>
     </section>
 
-    <section id="findings-section" class="pane" aria-labelledby="findings-h" hidden>
+    <section id="findings-section" class="pane view" data-view="findings" aria-labelledby="findings-h" hidden>
       <h2 id="findings-h" tabindex="-1">what your records show</h2>
       <div id="findings"></div>
+      <button type="button" class="next" data-go="ask">next: ask munshi a question</button>
     </section>
 
-    <section id="ask-section" class="pane" aria-labelledby="ask-h" hidden>
-      <h2 id="ask-h">ask munshi anything</h2>
+    <section id="ask-section" class="pane view" data-view="ask" aria-labelledby="ask-h" hidden>
+      <h2 id="ask-h" tabindex="-1">ask munshi anything</h2>
       <form id="ask-form">
         <label for="question">Your question</label>
         <input id="question" name="question" maxlength="500" placeholder="Which months drained me most, and why?">
@@ -85,18 +84,20 @@
         </div>
       </form>
       <div id="answer" class="answer" aria-live="polite"></div>
+      <button type="button" class="next" data-go="plan">next: make next year's plan</button>
     </section>
 
-    <section id="plan-section" class="pane" aria-labelledby="plan-h" hidden>
-      <h2 id="plan-h">a plan you can keep</h2>
+    <section id="plan-section" class="pane view" data-view="plan" aria-labelledby="plan-h" hidden>
+      <h2 id="plan-h" tabindex="-1">a plan you can keep</h2>
       <button id="plan" type="button">make next year's plan</button>
       <div id="plan-out" aria-live="polite"></div>
       <button id="checkins" type="button" hidden>add check-ins to my calendar</button>
       <p id="checkins-note" class="hint" hidden></p>
+      <button type="button" class="next" data-go="story">next: write a shareable story</button>
     </section>
 
-    <section id="story-section" class="pane" aria-labelledby="story-h" hidden>
-      <h2 id="story-h">your shareable story</h2>
+    <section id="story-section" class="pane view" data-view="story" aria-labelledby="story-h" hidden>
+      <h2 id="story-h" tabindex="-1">your shareable story</h2>
       <label for="audience">Who is it for?</label>
       <select id="audience">
         <option value="public">Everyone (social media)</option>
@@ -110,12 +111,10 @@
       </fieldset>
       <button id="story" type="button">write my story</button>
       <div id="story-out" aria-live="polite"></div>
+      <button type="button" class="next" data-go="overview">back to the overview</button>
     </section>
-      </div>
-    </div>
-  </main>
+    </main>
 </div>
 <script type="module" src="/main.js"></script>
-<script type="module" src="/ui.js"></script>
 </body>
 </html>

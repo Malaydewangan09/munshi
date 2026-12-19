@@ -336,12 +336,38 @@ textarea { font: inherit; padding: 10px 12px; border: 2px solid var(--line); bor
   .glance-ledger .rows li { grid-template-columns: 1fr; gap: 4px; }
 }
 
-/* dedicated app page */
-.app-page { background: var(--soft); }
-.app-page .nav { max-width: none; }
-.app-shell { padding: 0 20px 20px; }
-.app-page .window { max-width: 1240px; box-shadow: 0 10px 40px rgba(20, 20, 40, .12); }
-.app-page .app { height: calc(100vh - 63px - 20px - 46px); min-height: 520px; }
+/* dedicated app page: sidebar of tabs, one view at a time */
+.app-page { background: var(--bg); }
+.dash { display: grid; grid-template-columns: 250px 1fr; height: 100vh; height: 100dvh; }
+.dash .side { padding: 16px 12px; }
+.side-brand { display: flex; align-items: center; gap: 10px; padding: 6px 12px 18px; font-weight: 700; font-size: 20px; letter-spacing: -0.03em; text-decoration: none; color: var(--ink); }
+button.side-row { background: none; color: var(--ink); width: 100%; text-align: left; font-weight: inherit; border-radius: 12px; padding: 10px 12px; }
+button.side-row:active { transform: none; }
+.side-row[aria-current="page"] { background: var(--line); }
+button.side-row:disabled { opacity: 0.45; }
+button.side-row:disabled:hover { background: none; }
+.side-gap { flex: 1; }
+.side-home { font-size: 13px; color: var(--muted); padding: 10px 12px 0; }
+.dash .panes { overflow: auto; }
+.dash .pane { max-width: 1000px; margin: 0 auto; padding: 36px 44px 48px; border-bottom: 0; }
+.next { margin-top: 32px; background: var(--soft); color: var(--ink); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 24px; }
+.stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; background: var(--soft); border-radius: var(--radius); padding: 16px 18px; margin: 0; }
+.stat dd { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -0.03em; }
+.stat dt { font-size: 13px; color: var(--muted); }
+.missing { background: #fef3c7; color: #5b3a00; border-radius: var(--radius); padding: 12px 16px; font-weight: 600; }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.ask-chips h3 { width: 100%; margin: 0 0 4px; }
+.ask-chip { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-weight: 500; padding: 9px 15px; }
+.ask-chip:hover { border-color: var(--said); color: var(--said); }
+@media (max-width: 768px) {
+  .dash { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .dash .side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; }
+  .side-brand, .side-gap, .side-home, .side-row small { display: none; }
+  button.side-row { width: auto; flex: none; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .dash .pane { padding: 20px 16px 32px; }
+}
 a.pill { background: var(--ink); color: var(--bg); border-radius: var(--pill); text-decoration: none; font-weight: 600; }
 
 /* landing preview of the app: a picture, linked to the live app */

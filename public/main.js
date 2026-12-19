@@ -35,6 +35,27 @@ async function api(action, extra) {
   return data.result;
 }
 
+// One view at a time. Tabs after "your data" unlock once the year has been analysed.
+function showView(view, { shouldFocus = true } = {}) {
+  document.querySelectorAll('.view').forEach((section) => { section.hidden = section.dataset.view !== view; });
+  document.querySelectorAll('.side-row[data-view]').forEach((tab) => {
+    if (tab.dataset.view === view) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  });
+  $('panes').scrollTop = 0;
+  if (shouldFocus) document.querySelector(`.view[data-view="${view}"] h2`).focus();
+}
+
+function setLocked(isLocked) {
+  document.querySelectorAll('.side-row[data-view]:not([data-view="data"])').forEach((tab) => { tab.disabled = isLocked; });
+}
+
+const note = (view, text) => { $(`tab-${view}-note`).textContent = text; };
+
+document.querySelectorAll('.side-row[data-view], [data-go]').forEach((button) => {
+  button.addEventListener('click', () => showView(button.dataset.view || button.dataset.go));
+});
+
 let pendingLogin = null;
 
 function showLogin(resolve) {
@@ -50,7 +71,7 @@ function showLogin(resolve) {
     button, status,
   ]);
   const bring = $('bring-h').closest('section');
-  bring.hidden = true;
+  document.querySelectorAll('.view').forEach((section) => { section.hidden = true; });
   bring.before(form);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -62,7 +83,7 @@ function showLogin(resolve) {
       if (!res.ok) throw new Error(data.error);
       state.isSignedIn = true;
       form.remove();
-      bring.hidden = false;
+      showView(state.findings.length ? 'overview' : 'data', { shouldFocus: false });
       resolve();
     } catch (err) {
       status.textContent = err.message || 'No connection. Check the internet and try again.';
@@ -128,6 +149,8 @@ function setItems(items) {
   $('items-summary').textContent = 'see all records';
   $('items-box').hidden = items.length === 0;
   $('analyze').disabled = items.length === 0;
+  setLocked(true);
+  note('data', items.length ? `${items.length} records loaded` : 'start here');
   $('analyze-status').textContent = items.length ? '' : 'No dated records found in those files.';
 }
 
@@ -238,15 +261,67 @@ function monthStrip() {
   ]);
 }
 
+const ASK_SUGGESTIONS = ['Which months drained me most, and why?', 'What did I keep doing that I said I would stop?', 'Where did my money go?'];
+
+function heavyMonthNames() {
+  const year = String(reviewYear(state.files));
+  return heaviestMonths(monthStats(state.items).filter((m) => m.month.startsWith(year))).map((m) => MONTH_NAMES[Number(m.slice(5, 7)) - 1]);
+}
+
+function askSuggestions() {
+  const buttons = ASK_SUGGESTIONS.map((question) => {
+    const button = el('button', { type: 'button', className: 'ask-chip', textContent: question });
+    button.addEventListener('click', () => {
+      showView('ask');
+      $('question').value = question;
+      $('ask-form').requestSubmit($('ask-form').querySelector('button[type="submit"]'));
+    });
+    return button;
+  });
+  return el('div', { className: 'ask-chips' }, [el('h3', { textContent: 'ask munshi' }), ...buttons]);
+}
+
+// Said-only or did-only years can not show a gap, so the overview says what is missing instead of guessing.
+function missingSide(said, did) {
+  if (!did) return el('p', { className: 'missing', textContent: 'I have your promises but nothing showing what you did. Add your calendar, or tell me roughly what happened.' });
+  if (!said) return el('p', { className: 'missing', textContent: 'I can see what you did but not what you meant to do. Add a journal, or type your promises.' });
+  return null;
+}
+
+function renderOverview() {
+  const said = state.items.filter((i) => i.kind === 'said').length;
+  const did = state.items.length - said;
+  const count = (outcome) => state.promises.filter((p) => p.outcome === outcome).length;
+  const thin = state.findings.filter((f) => f.confidence === 'thin').length;
+  const stat = (value, label) => el('div', { className: 'stat' }, [el('dt', { textContent: label }), el('dd', { textContent: value })]);
+  $('overview-h').textContent = state.isSample ? "Meera's year" : whose() === 'team' ? "your team's year" : 'your year';
+  $('overview').replaceChildren(...[
+    sourceLine(),
+    missingSide(said, did),
+    el('dl', { className: 'stats' }, [
+      stat(String(state.items.length), `records: ${said} said, ${did} did`),
+      state.promises.length ? stat(`${count('kept')} of ${state.promises.length}`, `promises kept, ${count('broken')} broken, ${count('unclear')} unclear`) : stat('none', 'promises found in your notes'),
+      stat(String(state.findings.length), `findings, ${thin} on thin evidence`),
+      stat(heavyMonthNames().join(', ') || 'none', 'heaviest months'),
+    ]),
+    askSuggestions(),
+    el('section', { className: 'glance', ariaLabel: 'Your year at a glance' }, [ledger(), monthStrip()].filter(Boolean)),
+  ].filter(Boolean));
+}
+
 function renderFindings() {
   const groups = Object.entries(GROUP_TITLES).map(([group, title]) => {
     const cards = state.findings.filter((f) => f.group === group).map((f) => findingCard(f, f === state.findings[0]));
     return el('div', {}, [el('h3', { textContent: title }), ...(cards.length ? cards : [el('p', { className: 'hint', textContent: 'Not enough evidence to say anything here.' })])]);
   });
-  $('findings').replaceChildren(sourceLine(), el('section', { className: 'glance', ariaLabel: 'Your year at a glance' }, [monthStrip(), ledger()].filter(Boolean)), ...groups);
+  $('findings').replaceChildren(sourceLine(), ...groups);
+  renderOverview();
   renderPrivacy();
-  ['findings-section', 'ask-section', 'plan-section', 'story-section'].forEach((id) => { $(id).hidden = false; });
-  $('findings-h').focus();
+  setLocked(false);
+  const thin = state.findings.filter((f) => f.confidence === 'thin').length;
+  note('overview', `${state.items.length} records, ${heavyMonthNames().join(' and ') || 'no heavy months'}`);
+  note('findings', `${state.findings.length} findings${thin ? `, ${thin} thin` : ''}`);
+  showView('overview');
 }
 
 function renderPrivacy() {
@@ -317,9 +392,8 @@ $('promises-text').addEventListener('input', () => {
   promisesTimer = setTimeout(() => { if (!state.findings.length) rebuildItems(); }, TYPING_PAUSE_MS);
 });
 
-$('analyze').addEventListener('click', () => busy($('analyze'), $('findings'), async () => {
+$('analyze').addEventListener('click', () => busy($('analyze'), $('analyze-status'), async () => {
   rebuildItems();
-  $('findings-section').hidden = false;
   const result = await api('analyze');
   state.findings = result.findings;
   state.promises = result.promises;
@@ -411,6 +485,7 @@ $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async (
     sourceLine(),
   );
   state.goals = result.goals;
+  note('plan', `${result.goals.length} goal${result.goals.length === 1 ? '' : 's'} ready`);
   $('checkins').hidden = result.goals.length === 0;
 }));
 
@@ -435,6 +510,7 @@ $('story').addEventListener('click', () => busy($('story'), $('story-out'), asyn
     el('article', { className: 'story' }, [el('h3', { textContent: result.title }), el('p', { textContent: result.story })]),
     sourceLine(),
   );
+  note('story', 'story ready');
 }));
 
 fetch('/api/session').then((res) => res.json()).then(({ isSignedIn }) => {
