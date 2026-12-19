@@ -1,7 +1,12 @@
 {
   "framework": null,
   "outputDirectory": "public",
-  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/app",
+      "destination": "/app.html"
+    }
+  ],
   "functions": {
     "api/[action].js": {
       "includeFiles": "prompts/**",
