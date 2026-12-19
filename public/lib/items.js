@@ -121,3 +121,18 @@ export function monthStats(items) {
   }
   return Object.values(months).sort((a, b) => a.month.localeCompare(b.month));
 }
+
+/**
+ * Months ranked by load: weekend events, all events and spend, each scaled to the busiest month so no one measure dominates.
+ * Returns month keys (YYYY-MM), heaviest first. Months with no calendar or spend records are never picked.
+ */
+export function heaviestMonths(stats, count = 2) {
+  const max = (key) => Math.max(1, ...stats.map((m) => m[key]));
+  const scale = { weekendEvents: max('weekendEvents'), events: max('events'), spend: max('spend') };
+  return stats
+    .map((m) => ({ month: m.month, load: m.weekendEvents / scale.weekendEvents + m.events / scale.events + m.spend / scale.spend }))
+    .filter((m) => m.load > 0)
+    .sort((a, b) => b.load - a.load)
+    .slice(0, count)
+    .map((m) => m.month);
+}

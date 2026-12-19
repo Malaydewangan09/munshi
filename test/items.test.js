@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthStats, parseFiles } from '../public/lib/items.js';
+import { heaviestMonths, monthStats, parseFiles } from '../public/lib/items.js';
 
 test('parses journal, calendar and expense files into items with per-source ids', () => {
   const items = parseFiles([
@@ -45,4 +45,15 @@ test('typed promises and photo days get their own sources and kinds', () => {
     { name: 'munshi-photos.txt', text: '2026-03-14: 23 photos taken (Saturday)' },
   ]);
   assert.deepEqual(items.map((i) => [i.id, i.source, i.kind]), [['v-1', 'promise', 'said'], ['g-1', 'photos', 'did']]);
+});
+
+test('heaviest months weigh weekend work, events and spend together', () => {
+  const stats = [
+    { month: '2026-03', weekendEvents: 0, events: 2, spend: 9000 },
+    { month: '2026-09', weekendEvents: 7, events: 12, spend: 30000 },
+    { month: '2026-10', weekendEvents: 5, events: 11, spend: 20000 },
+    { month: '2026-11', weekendEvents: 0, events: 0, spend: 0 },
+  ];
+  assert.deepEqual(heaviestMonths(stats), ['2026-09', '2026-10']);
+  assert.deepEqual(heaviestMonths([{ month: '2026-01', weekendEvents: 0, events: 0, spend: 0 }]), []);
 });

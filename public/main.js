@@ -1,4 +1,4 @@
-import { PHOTOS_FILE, PROMISES_FILE, parseFiles } from './lib/items.js';
+import { PHOTOS_FILE, PROMISES_FILE, heaviestMonths, monthStats, parseFiles } from './lib/items.js';
 import { checkinsIcs } from './lib/checkins.js';
 
 const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-log.txt', 'retro.txt'];
@@ -194,12 +194,53 @@ function challengeForm(finding, card) {
   return el('details', { className: 'push' }, [el('summary', { textContent: 'push back' }), form]);
 }
 
+const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+
+// Said vs did, one line per blind spot: the first promise struck through, then what the records show.
+function ledger() {
+  const rows = state.findings.filter((f) => f.group === 'blindSpots' && f.saidIds.length && f.didIds.length).map((f) => {
+    const said = byId(f.saidIds[0]);
+    return said && el('li', {}, [
+      el('span', { className: 'when', textContent: `said ${said.date || ''}` }),
+      el('s', { textContent: said.text }),
+      el('strong', { textContent: f.title }),
+    ]);
+  }).filter(Boolean);
+  return rows.length ? el('div', { className: 'glance-ledger' }, [el('h3', { textContent: 'said vs did' }), el('ul', { className: 'rows' }, rows)]) : null;
+}
+
+// Twelve months side by side, computed from the records, with the two heaviest marked.
+function monthStrip() {
+  const stats = monthStats(state.items);
+  if (!stats.length) return null;
+  const heavy = new Set(heaviestMonths(stats));
+  const months = stats.map((m) => {
+    const name = MONTH_NAMES[Number(m.month.slice(5, 7)) - 1];
+    const lines = [
+      m.events && `${m.events} events, ${m.weekendEvents} on weekends`,
+      m.spend > 0 && `${rupees.format(m.spend)} spent`,
+      m.said && `${m.said} said`,
+    ].filter(Boolean);
+    return el('li', { className: heavy.has(m.month) ? 'month heavy' : 'month' }, [
+      el('b', { textContent: name }),
+      ...lines.map((text) => el('span', { textContent: text })),
+      heavy.has(m.month) ? el('em', { textContent: 'heaviest' }) : null,
+    ]);
+  });
+  return el('div', { className: 'glance-months' }, [
+    el('h3', { textContent: 'your year at a glance' }),
+    el('ol', { className: 'months', ariaLabel: 'Month by month, counted from your records' }, months),
+    el('p', { className: 'hint', textContent: 'Counted in code from your records, not by the AI. Heaviest means the most weekend work, events and spend together.' }),
+  ]);
+}
+
 function renderFindings() {
   const groups = Object.entries(GROUP_TITLES).map(([group, title]) => {
     const cards = state.findings.filter((f) => f.group === group).map((f) => findingCard(f, f === state.findings[0]));
     return el('div', {}, [el('h3', { textContent: title }), ...(cards.length ? cards : [el('p', { className: 'hint', textContent: 'Not enough evidence to say anything here.' })])]);
   });
-  $('findings').replaceChildren(sourceLine(), ...groups);
+  $('findings').replaceChildren(sourceLine(), el('section', { className: 'glance', ariaLabel: 'Your year at a glance' }, [monthStrip(), ledger()].filter(Boolean)), ...groups);
   renderPrivacy();
   ['findings-section', 'ask-section', 'plan-section', 'story-section'].forEach((id) => { $(id).hidden = false; });
   $('findings-h').focus();
