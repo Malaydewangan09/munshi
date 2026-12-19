@@ -45,8 +45,6 @@ function showView(view, { shouldFocus = true } = {}) {
     else tab.removeAttribute('aria-current');
   });
   $('panes').scrollTop = 0;
-  // The plan needs no input beyond the analysis, so the tab writes it on first visit instead of waiting for a click.
-  if (view === 'plan' && !state.goals.length && !$('plan').disabled) $('plan').click();
   if (shouldFocus) document.querySelector(`.view[data-view="${view}"] h2`).focus();
 }
 

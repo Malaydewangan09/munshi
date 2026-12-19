@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { searchWeb } from '../search.js';
 import { NO_SOURCES, analyze, ask, research, challenge, checkEvidence, findLeak, plan, story, PrivacyError } from '../services/year.js';
 import { ITEMS, finding } from './helpers.js';
 
@@ -118,4 +119,13 @@ test('one journal line with several resolutions gives one promise each, with its
   const { promises } = await analyze({ whose: 'me', items: ITEMS }, run);
   assert.deepEqual(promises.map((p) => p.promise), ['no client work on weekends', 'save 15000 a month for Goa']);
   assert.deepEqual(promises[0].didIds, ['c-1']);
+});
+
+test('the same search is sent to Tavily once', async () => {
+  let calls = 0;
+  const fetchImpl = async () => { calls++; return { ok: true, json: async () => ({ answer: 'a', results: [] }) }; };
+  const env = { TAVILY_API_KEY: 'test' };
+  await searchWeb('Koh Tao dive school', fetchImpl, env);
+  await searchWeb('koh tao dive school', fetchImpl, env);
+  assert.equal(calls, 1);
 });
