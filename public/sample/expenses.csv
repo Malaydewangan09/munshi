@@ -1,0 +1,131 @@
+date,description,category,amount
+2026-01-01,Rent,Housing,18000
+2026-01-02,Swiggy order,Food delivery,420
+2026-01-16,Swiggy order,Food delivery,340
+2026-01-05,Transfer to Goa fund,Savings,15000
+2026-01-10,Pool membership,Fitness,1200
+2026-02-01,Rent,Housing,18000
+2026-02-01,Swiggy order,Food delivery,610
+2026-02-10,Swiggy order,Food delivery,480
+2026-02-19,Swiggy order,Food delivery,610
+2026-02-05,Transfer to Goa fund,Savings,15000
+2026-02-10,Pool membership,Fitness,1200
+2026-03-01,Rent,Housing,18000
+2026-03-01,Swiggy order,Food delivery,340
+2026-03-15,Swiggy order,Food delivery,560
+2026-03-05,Transfer to Goa fund,Savings,15000
+2026-03-10,Pool membership,Fitness,1200
+2026-04-01,Rent,Housing,18000
+2026-04-02,Swiggy order,Food delivery,340
+2026-04-08,Swiggy order,Food delivery,340
+2026-04-16,Swiggy order,Food delivery,340
+2026-04-22,Swiggy order,Food delivery,420
+2026-04-10,Pool membership,Fitness,1200
+2026-05-01,Rent,Housing,18000
+2026-05-01,Swiggy order,Food delivery,610
+2026-05-07,Swiggy order,Food delivery,340
+2026-05-12,Swiggy order,Food delivery,340
+2026-05-17,Swiggy order,Food delivery,480
+2026-05-24,Swiggy order,Food delivery,420
+2026-06-01,Rent,Housing,18000
+2026-06-01,Swiggy order,Food delivery,610
+2026-06-06,Swiggy order,Food delivery,610
+2026-06-10,Swiggy order,Food delivery,340
+2026-06-15,Swiggy order,Food delivery,480
+2026-06-19,Swiggy order,Food delivery,610
+2026-06-24,Swiggy order,Food delivery,610
+2026-07-01,Rent,Housing,18000
+2026-07-01,Swiggy order,Food delivery,610
+2026-07-05,Swiggy order,Food delivery,560
+2026-07-10,Swiggy order,Food delivery,480
+2026-07-14,Swiggy order,Food delivery,610
+2026-07-18,Swiggy order,Food delivery,480
+2026-07-22,Swiggy order,Food delivery,420
+2026-07-25,Swiggy order,Food delivery,420
+2026-07-10,Pool membership,Fitness,1200
+2026-08-01,Rent,Housing,18000
+2026-08-01,Swiggy order,Food delivery,610
+2026-08-03,Swiggy order,Food delivery,610
+2026-08-05,Swiggy order,Food delivery,480
+2026-08-07,Swiggy order,Food delivery,480
+2026-08-08,Swiggy order,Food delivery,340
+2026-08-10,Swiggy order,Food delivery,420
+2026-08-12,Swiggy order,Food delivery,420
+2026-08-14,Swiggy order,Food delivery,560
+2026-08-15,Swiggy order,Food delivery,340
+2026-08-17,Swiggy order,Food delivery,480
+2026-08-19,Swiggy order,Food delivery,610
+2026-08-21,Swiggy order,Food delivery,610
+2026-08-23,Swiggy order,Food delivery,340
+2026-08-23,Swiggy order,Food delivery,480
+2026-08-26,Swiggy order,Food delivery,340
+2026-08-27,Swiggy order,Food delivery,480
+2026-09-01,Rent,Housing,18000
+2026-09-02,Swiggy order,Food delivery,480
+2026-09-03,Swiggy order,Food delivery,480
+2026-09-03,Swiggy order,Food delivery,560
+2026-09-06,Swiggy order,Food delivery,420
+2026-09-06,Swiggy order,Food delivery,560
+2026-09-07,Swiggy order,Food delivery,420
+2026-09-10,Swiggy order,Food delivery,420
+2026-09-10,Swiggy order,Food delivery,560
+2026-09-12,Swiggy order,Food delivery,560
+2026-09-13,Swiggy order,Food delivery,420
+2026-09-15,Swiggy order,Food delivery,560
+2026-09-16,Swiggy order,Food delivery,420
+2026-09-18,Swiggy order,Food delivery,610
+2026-09-19,Swiggy order,Food delivery,560
+2026-09-20,Swiggy order,Food delivery,560
+2026-09-21,Swiggy order,Food delivery,420
+2026-09-22,Swiggy order,Food delivery,420
+2026-09-23,Swiggy order,Food delivery,420
+2026-09-25,Swiggy order,Food delivery,340
+2026-09-27,Swiggy order,Food delivery,610
+2026-09-27,Swiggy order,Food delivery,480
+2026-09-20,Therapy session,Health,2500
+2026-10-01,Rent,Housing,18000
+2026-10-02,Swiggy order,Food delivery,340
+2026-10-02,Swiggy order,Food delivery,560
+2026-10-05,Swiggy order,Food delivery,610
+2026-10-06,Swiggy order,Food delivery,420
+2026-10-07,Swiggy order,Food delivery,560
+2026-10-09,Swiggy order,Food delivery,560
+2026-10-11,Swiggy order,Food delivery,560
+2026-10-11,Swiggy order,Food delivery,560
+2026-10-14,Swiggy order,Food delivery,340
+2026-10-15,Swiggy order,Food delivery,340
+2026-10-16,Swiggy order,Food delivery,560
+2026-10-18,Swiggy order,Food delivery,340
+2026-10-20,Swiggy order,Food delivery,610
+2026-10-21,Swiggy order,Food delivery,340
+2026-10-22,Swiggy order,Food delivery,610
+2026-10-24,Swiggy order,Food delivery,610
+2026-10-25,Swiggy order,Food delivery,480
+2026-10-27,Swiggy order,Food delivery,340
+2026-10-20,Therapy session,Health,2500
+2026-11-01,Rent,Housing,18000
+2026-11-01,Swiggy order,Food delivery,610
+2026-11-04,Swiggy order,Food delivery,420
+2026-11-06,Swiggy order,Food delivery,480
+2026-11-08,Swiggy order,Food delivery,560
+2026-11-09,Swiggy order,Food delivery,340
+2026-11-12,Swiggy order,Food delivery,560
+2026-11-14,Swiggy order,Food delivery,560
+2026-11-16,Swiggy order,Food delivery,340
+2026-11-17,Swiggy order,Food delivery,340
+2026-11-20,Swiggy order,Food delivery,480
+2026-11-22,Swiggy order,Food delivery,420
+2026-11-23,Swiggy order,Food delivery,420
+2026-11-26,Swiggy order,Food delivery,420
+2026-11-27,Swiggy order,Food delivery,610
+2026-12-01,Rent,Housing,18000
+2026-12-02,Swiggy order,Food delivery,340
+2026-12-05,Swiggy order,Food delivery,610
+2026-12-08,Swiggy order,Food delivery,420
+2026-12-11,Swiggy order,Food delivery,420
+2026-12-14,Swiggy order,Food delivery,420
+2026-12-16,Swiggy order,Food delivery,420
+2026-12-20,Swiggy order,Food delivery,420
+2026-12-22,Swiggy order,Food delivery,610
+2026-12-26,Swiggy order,Food delivery,480
+2026-10-29,Goa fund withdrawal to rent,Savings,-45000

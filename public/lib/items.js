@@ -1,0 +1,99 @@
+// Shared by the browser and the server: turns uploaded files into dated items with stable ids.
+
+export const SOURCES = Object.freeze({
+  journal: { prefix: 'j', kind: 'said' },
+  retro: { prefix: 'r', kind: 'said' },
+  calendar: { prefix: 'c', kind: 'did' },
+  expense: { prefix: 'e', kind: 'did' },
+  log: { prefix: 'l', kind: 'did' },
+});
+export const MAX_ITEMS = 500;
+export const MAX_ITEM_CHARS = 300;
+const NOT_SPEND = /saving|transfer|investment/i;
+const DATED_LINE = /^#*\s*(\d{4}-\d{2}-\d{2})\s*[:\-]?\s*(.*)$/;
+
+export function detectSource(fileName) {
+  const name = fileName.toLowerCase();
+  if (name.endsWith('.ics')) return 'calendar';
+  if (name.endsWith('.csv')) return 'expense';
+  if (name.includes('retro')) return 'retro';
+  if (name.includes('log')) return 'log';
+  return 'journal';
+}
+
+function splitCsvLine(line) {
+  const cells = [];
+  let cell = '';
+  let isQuoted = false;
+  for (const char of line) {
+    if (char === '"') isQuoted = !isQuoted;
+    else if (char === ',' && !isQuoted) { cells.push(cell.trim()); cell = ''; }
+    else cell += char;
+  }
+  return [...cells, cell.trim()];
+}
+
+function parseCsv(text) {
+  const [header, ...rows] = text.trim().split(/\r?\n/);
+  const columns = splitCsvLine(header).map((c) => c.toLowerCase());
+  const find = (...names) => columns.findIndex((c) => names.some((n) => c.includes(n)));
+  const at = { date: find('date'), text: find('description', 'merchant', 'narration', 'details', 'activity'), amount: find('amount', 'debit'), category: find('category') };
+  return rows.filter(Boolean).map((row) => {
+    const cells = splitCsvLine(row);
+    const amount = Number(cells[at.amount]);
+    const label = [cells[at.text], cells[at.category] && `(${cells[at.category]})`].filter(Boolean).join(' ');
+    const isSpend = Number.isFinite(amount) && amount > 0 && !NOT_SPEND.test(cells[at.category] || '');
+    return { date: cells[at.date]?.slice(0, 10) || null, text: Number.isFinite(amount) ? `${label}: Rs ${amount}` : label, amount: isSpend ? amount : null };
+  });
+}
+
+function parseIcs(text) {
+  return text.split('BEGIN:VEVENT').slice(1).map((block) => {
+    const start = block.match(/DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/);
+    const summary = block.match(/SUMMARY[^:]*:(.*)/)?.[1]?.trim() || 'Untitled event';
+    return { date: start ? `${start[1]}-${start[2]}-${start[3]}` : null, text: summary, amount: null };
+  });
+}
+
+function parseDatedText(text) {
+  const entries = [];
+  for (const line of text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const dated = line.match(DATED_LINE);
+    if (dated) entries.push({ date: dated[1], text: dated[2], amount: null });
+    else if (entries.length) entries.at(-1).text += ` ${line}`;
+    else entries.push({ date: null, text: line, amount: null });
+  }
+  return entries;
+}
+
+const PARSERS = { calendar: parseIcs, expense: parseCsv };
+
+/** Parses files into items. Ids are per source and stable for the same input: j-1, c-12. Capped at MAX_ITEMS. */
+export function parseFiles(files) {
+  const counters = {};
+  return files.flatMap(({ name, text }) => {
+    const source = detectSource(name);
+    const parse = PARSERS[source] || parseDatedText;
+    return parse(text).map((entry) => {
+      counters[source] = (counters[source] || 0) + 1;
+      const { prefix, kind } = SOURCES[source];
+      return { id: `${prefix}-${counters[source]}`, source, kind, date: entry.date, text: entry.text.slice(0, MAX_ITEM_CHARS), amount: entry.amount, isPrivate: false };
+    });
+  }).slice(0, MAX_ITEMS);
+}
+
+const isWeekend = (date) => [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
+
+/** Per-month counts the model gets as facts, so "thin evidence" rests on numbers, not on the model's feeling. */
+export function monthStats(items) {
+  const months = {};
+  for (const item of items.filter((i) => i.date)) {
+    const month = item.date.slice(0, 7);
+    const stats = (months[month] ||= { month, items: 0, said: 0, events: 0, weekendEvents: 0, spend: 0 });
+    stats.items += 1;
+    if (item.kind === 'said') stats.said += 1;
+    if (item.source === 'calendar') { stats.events += 1; if (isWeekend(item.date)) stats.weekendEvents += 1; }
+    if (item.amount) stats.spend += item.amount;
+  }
+  return Object.values(months).sort((a, b) => a.month.localeCompare(b.month));
+}

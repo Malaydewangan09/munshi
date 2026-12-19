@@ -1,0 +1,64 @@
+{
+  "type": "object",
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": [
+        "revise",
+        "keep"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "observation": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "saidIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "didIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "thin"
+          ]
+        },
+        "thinReason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "observation",
+        "question",
+        "saidIds",
+        "didIds",
+        "confidence"
+      ]
+    }
+  },
+  "required": [
+    "decision",
+    "reason",
+    "finding"
+  ]
+}

@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { monthStats, parseFiles } from '../public/lib/items.js';
+
+test('parses journal, calendar and expense files into items with per-source ids', () => {
+  const items = parseFiles([
+    { name: 'journal.txt', text: '2026-01-02: Resolutions here.\ncontinued line\n2026-02-01: Second.' },
+    { name: 'cal.ics', text: 'BEGIN:VEVENT\r\nDTSTART:20260905T110000\r\nSUMMARY:Weekend fix\r\nEND:VEVENT\r\n' },
+    { name: 'spend.csv', text: 'date,description,category,amount\n2026-09-03,"Swiggy, dinner",Food,420\n2026-09-05,Goa fund,Savings,15000' },
+  ]);
+  assert.deepEqual(items.map((i) => i.id), ['j-1', 'j-2', 'c-1', 'e-1', 'e-2']);
+  assert.equal(items[0].text, 'Resolutions here. continued line');
+  assert.equal(items[2].kind, 'did');
+  assert.match(items[3].text, /Swiggy, dinner/);
+});
+
+test('savings transfers are not counted as spending', () => {
+  const items = parseFiles([{ name: 'spend.csv', text: 'date,description,category,amount\n2026-09-03,Swiggy,Food,420\n2026-09-05,Goa fund,Savings,15000' }]);
+  assert.equal(monthStats(items)[0].spend, 420);
+});
+
+test('month stats count weekend events and keep sparse months visible', () => {
+  const items = parseFiles([
+    { name: 'cal.ics', text: 'BEGIN:VEVENT\nDTSTART:20260905T1100\nSUMMARY:Sat\nEND:VEVENT\nBEGIN:VEVENT\nDTSTART:20260907T1100\nSUMMARY:Mon\nEND:VEVENT\n' },
+    { name: 'journal.txt', text: '2026-05-20: Slow month.' },
+  ]);
+  const stats = monthStats(items);
+  assert.deepEqual(stats.map((m) => m.month), ['2026-05', '2026-09']);
+  assert.equal(stats[0].items, 1);
+  assert.equal(stats[1].weekendEvents, 1);
+});
+
+test('empty files give no items', () => assert.deepEqual(parseFiles([{ name: 'journal.txt', text: '' }]), []));

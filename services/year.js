@@ -1,0 +1,89 @@
+import { monthStats } from '../public/lib/items.js';
+
+export const GROUPS = Object.freeze({ patterns: 'p', turningPoints: 't', blindSpots: 'b' });
+const MIN_SOLID_IDS = 2;
+const MAX_GOALS = 5;
+const LEAK_WINDOW_WORDS = 4;
+
+export class PrivacyError extends Error {}
+
+const toModelItem = ({ id, source, kind, date, text }) => ({ id, source, kind, date, text });
+const payload = (data) => ({ text: JSON.stringify(data) });
+
+/** Keeps only cited ids that exist, then downgrades weakly supported findings. Returns null when nothing valid is cited. */
+export function checkEvidence(finding, knownIds, group) {
+  const saidIds = finding.saidIds.filter((id) => knownIds.has(id));
+  const didIds = finding.didIds.filter((id) => knownIds.has(id));
+  if (saidIds.length + didIds.length === 0) return null;
+  const checked = { ...finding, saidIds, didIds };
+  if (group === 'blindSpots' && (!saidIds.length || !didIds.length)) return { ...checked, confidence: 'thin', thinReason: 'Only one side, said or did, has records.' };
+  if (saidIds.length + didIds.length < MIN_SOLID_IDS) return { ...checked, confidence: 'thin', thinReason: checked.thinReason || 'This rests on a single record.' };
+  return checked;
+}
+
+export async function analyze({ whose, items }, run) {
+  const knownIds = new Set(items.map((i) => i.id));
+  const result = await run('analyze', payload({ whose, items: items.map(toModelItem), months: monthStats(items) }));
+  const findings = Object.entries(GROUPS).flatMap(([group, prefix]) =>
+    result[group].map((f) => checkEvidence(f, knownIds, group)).filter(Boolean).map((f, i) => ({ ...f, id: `${prefix}-${i + 1}`, group, version: 1 })));
+  const promises = result.promises.filter((p) => knownIds.has(p.saidId));
+  return { findings, promises, months: monthStats(items) };
+}
+
+export async function ask({ whose, items, findings, question, audio }, run) {
+  const knownIds = new Set(items.map((i) => i.id));
+  const data = { whose, question: question || '(spoken question in the audio)', items: items.map(toModelItem), months: monthStats(items), findings };
+  const answer = await run('ask', { ...payload(data), audio });
+  const saidIds = answer.saidIds.filter((id) => knownIds.has(id));
+  const didIds = answer.didIds.filter((id) => knownIds.has(id));
+  const isUnsupported = answer.status === 'answered' && saidIds.length + didIds.length === 0;
+  return { ...answer, saidIds, didIds, status: isUnsupported ? 'thin' : answer.status };
+}
+
+export async function challenge({ whose, items, finding, objection }, run) {
+  const knownIds = new Set(items.map((i) => i.id));
+  const result = await run('challenge', payload({ whose, finding, objection, items: items.map(toModelItem) }));
+  if (result.decision === 'keep') return { decision: 'keep', reason: result.reason, finding };
+  const revised = checkEvidence(result.finding, knownIds, finding.group) || { ...result.finding, saidIds: [], didIds: [], confidence: 'thin', thinReason: 'Based on your correction, not on the records.' };
+  return { decision: 'revise', reason: result.reason, finding: { ...revised, id: finding.id, group: finding.group, version: finding.version + 1, changeReason: objection } };
+}
+
+export function promiseRecord(promises) {
+  const count = (outcome) => promises.filter((p) => p.outcome === outcome).length;
+  return { kept: count('kept'), broken: count('broken'), unclear: count('unclear') };
+}
+
+export async function plan({ whose, findings, promises }, run) {
+  const record = promiseRecord(promises);
+  const maxGoals = Math.min(MAX_GOALS, Math.max(1, record.kept));
+  const findingIds = new Set(findings.map((f) => f.id));
+  const result = await run('plan', payload({ whose, findings, promiseRecord: record, maxGoals }));
+  const goals = result.goals.slice(0, maxGoals).map((g) => ({ ...g, findingIds: g.findingIds.filter((id) => findingIds.has(id)) }));
+  return { goals, note: result.note, promiseRecord: record, maxGoals };
+}
+
+const words = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+
+/** Returns the private item whose id or any run of LEAK_WINDOW_WORDS consecutive words appears in the text, or null. */
+export function findLeak(text, privateItems) {
+  const haystack = ` ${words(text).join(' ')} `;
+  return privateItems.find((item) => {
+    if (text.includes(item.id)) return true;
+    const w = words(item.text);
+    for (let i = 0; i + LEAK_WINDOW_WORDS <= w.length; i++) {
+      if (haystack.includes(` ${w.slice(i, i + LEAK_WINDOW_WORDS).join(' ')} `)) return true;
+    }
+    return false;
+  }) || null;
+}
+
+/** Private items and any finding that cites one never reach the model. The output is scanned again before it is returned. */
+export async function story({ whose, items, findings, audience }, run) {
+  const privateItems = items.filter((i) => i.isPrivate);
+  const privateIds = new Set(privateItems.map((i) => i.id));
+  const shareableFindings = findings.filter((f) => ![...f.saidIds, ...f.didIds].some((id) => privateIds.has(id)));
+  const shareableItems = items.filter((i) => !i.isPrivate).map(toModelItem);
+  const result = await run('story', payload({ whose, audience, findings: shareableFindings, items: shareableItems }));
+  if (findLeak(`${result.title} ${result.story}`, privateItems)) throw new PrivacyError('The story touched something you marked private, so it was held back. Try again.');
+  return { ...result, withheldFindings: findings.length - shareableFindings.length };
+}

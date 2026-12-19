@@ -1,0 +1,182 @@
+{
+  "type": "object",
+  "properties": {
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "observation": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "saidIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "didIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "thin"
+            ]
+          },
+          "thinReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "observation",
+          "question",
+          "saidIds",
+          "didIds",
+          "confidence"
+        ]
+      }
+    },
+    "turningPoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "observation": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "saidIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "didIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "thin"
+            ]
+          },
+          "thinReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "observation",
+          "question",
+          "saidIds",
+          "didIds",
+          "confidence"
+        ]
+      }
+    },
+    "blindSpots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "observation": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "saidIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "didIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "thin"
+            ]
+          },
+          "thinReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "observation",
+          "question",
+          "saidIds",
+          "didIds",
+          "confidence"
+        ]
+      }
+    },
+    "promises": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "saidId": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "kept",
+              "broken",
+              "unclear"
+            ]
+          },
+          "didIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "saidId",
+          "outcome",
+          "didIds"
+        ]
+      }
+    }
+  },
+  "required": [
+    "patterns",
+    "turningPoints",
+    "blindSpots",
+    "promises"
+  ]
+}

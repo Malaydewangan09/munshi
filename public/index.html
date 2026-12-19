@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Said / Did: an honest year in review that checks what you said against what you did.">
+<title>Said / Did</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <header>
+    <h1>Said <span aria-hidden="true">/</span> Did</h1>
+    <p class="lede">Your year, checked against your own records. Honest, never shaming.</p>
+  </header>
+
+  <section aria-labelledby="bring-h">
+    <h2 id="bring-h"><span class="step">1</span> Bring your year</h2>
+    <p class="hint">Journal or notes (.txt), calendar export (.ics), expense or activity CSV, project log, retros. Nothing is stored.</p>
+    <fieldset class="whose">
+      <legend>Whose year?</legend>
+      <label><input type="radio" name="whose" value="me" checked> Mine</label>
+      <label><input type="radio" name="whose" value="team"> My team's</label>
+    </fieldset>
+    <label for="files">Choose files</label>
+    <input id="files" type="file" multiple accept=".txt,.md,.csv,.ics">
+    <button id="sample" type="button" class="secondary">Try Meera's year (sample)</button>
+    <details id="items-box" hidden>
+      <summary id="items-summary"></summary>
+      <p class="hint">Tick anything private. It will still inform your insights, but it never goes into the shareable story.</p>
+      <ul id="items" class="items"></ul>
+    </details>
+    <button id="analyze" type="button" disabled>Find patterns, turning points and blind spots</button>
+    <p id="analyze-status" class="status" role="status"></p>
+  </section>
+
+  <section id="findings-section" aria-labelledby="findings-h" hidden>
+    <h2 id="findings-h" tabindex="-1"><span class="step">2</span> What your records show</h2>
+    <div id="findings"></div>
+  </section>
+
+  <section id="ask-section" aria-labelledby="ask-h" hidden>
+    <h2 id="ask-h"><span class="step">3</span> Ask anything about your year</h2>
+    <form id="ask-form">
+      <label for="question">Your question</label>
+      <input id="question" name="question" maxlength="500" placeholder="Which months drained me most, and why?">
+      <div class="row">
+        <button type="submit">Ask</button>
+        <button id="mic" type="button" class="secondary" aria-pressed="false">Speak (Hindi or English)</button>
+      </div>
+    </form>
+    <div id="answer" class="answer" aria-live="polite"></div>
+  </section>
+
+  <section id="plan-section" aria-labelledby="plan-h" hidden>
+    <h2 id="plan-h"><span class="step">4</span> A plan you can keep</h2>
+    <button id="plan" type="button">Make next year's plan</button>
+    <div id="plan-out" aria-live="polite"></div>
+  </section>
+
+  <section id="story-section" aria-labelledby="story-h" hidden>
+    <h2 id="story-h"><span class="step">5</span> Your shareable story</h2>
+    <label for="audience">Who is it for?</label>
+    <select id="audience">
+      <option value="public">Everyone (social media)</option>
+      <option value="family">Family</option>
+      <option value="self">Just me</option>
+    </select>
+    <button id="story" type="button">Write my story</button>
+    <div id="story-out" aria-live="polite"></div>
+  </section>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

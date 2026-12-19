@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { analyze, ask, challenge, checkEvidence, findLeak, plan, story, PrivacyError } from '../services/year.js';
+import { ITEMS, finding } from './helpers.js';
+
+const known = new Set(ITEMS.map((i) => i.id));
+const modelFinding = (saidIds, didIds) => ({ title: 't', observation: 'o', question: 'q', saidIds, didIds, confidence: 'solid' });
+
+test('drops cited ids that are not in the input', () => {
+  const checked = checkEvidence(modelFinding(['j-1', 'j-99'], ['c-1', 'c-404']), known, 'patterns');
+  assert.deepEqual([checked.saidIds, checked.didIds], [['j-1'], ['c-1']]);
+});
+
+test('drops a finding when none of its evidence exists', () => {
+  assert.equal(checkEvidence(modelFinding(['j-99'], ['c-404']), known, 'patterns'), null);
+});
+
+test('marks a blind spot thin when only one side has records', () => {
+  const checked = checkEvidence(modelFinding(['j-1'], []), known, 'blindSpots');
+  assert.equal(checked.confidence, 'thin');
+});
+
+test('marks a finding thin when it rests on one record, even if the model said solid', () => {
+  assert.equal(checkEvidence(modelFinding([], ['c-1']), known, 'patterns').confidence, 'thin');
+});
+
+test('analyze returns patterns, turning points and blind spots with stable ids and month counts', async () => {
+  const run = async () => ({ patterns: [modelFinding(['j-1'], ['c-1'])], turningPoints: [modelFinding([], ['c-1', 'c-2'])], blindSpots: [modelFinding(['j-1'], ['c-1', 'c-2'])], promises: [{ saidId: 'j-1', outcome: 'broken', didIds: ['c-1'] }, { saidId: 'x-1', outcome: 'kept', didIds: [] }] });
+  const result = await analyze({ whose: 'me', items: ITEMS }, run);
+  assert.deepEqual(result.findings.map((f) => f.id), ['p-1', 't-1', 'b-1']);
+  assert.equal(result.promises.length, 1);
+  assert.equal(result.months.find((m) => m.month === '2026-09').weekendEvents, 2);
+});
+
+test('the example question from the brief reaches the model with month counts', async () => {
+  let sent;
+  const run = async (_name, input) => { sent = JSON.parse(input.text); return { status: 'answered', answer: 'September.', months: ['2026-09'], saidIds: ['j-1'], didIds: ['c-1'] }; };
+  const answer = await ask({ whose: 'me', items: ITEMS, findings: [], question: 'which months drained me most, and why?' }, run);
+  assert.equal(sent.question, 'which months drained me most, and why?');
+  assert.ok(sent.months.some((m) => m.month === '2026-09'));
+  assert.equal(answer.status, 'answered');
+});
+
+test('an answer with no real evidence is downgraded to thin', async () => {
+  const run = async () => ({ status: 'answered', answer: 'March.', saidIds: ['j-77'], didIds: [] });
+  assert.equal((await ask({ whose: 'me', items: ITEMS, findings: [], question: 'q' }, run)).status, 'thin');
+});
+
+test('a revised finding keeps its id and gets a new version with the reason', async () => {
+  const run = async () => ({ decision: 'revise', reason: 'Illness explains it.', finding: modelFinding(['j-1'], ['c-1']) });
+  const result = await challenge({ whose: 'me', items: ITEMS, finding: finding('p-1', 'patterns', ['j-1'], ['c-1']), objection: 'I was sick' }, run);
+  assert.deepEqual([result.finding.id, result.finding.version, result.finding.changeReason], ['p-1', 2, 'I was sick']);
+});
+
+test('the plan never has more goals than promises kept', async () => {
+  const run = async () => ({ goals: Array.from({ length: 6 }, (_, i) => ({ title: `g${i}`, why: 'w', firstStep: 's', findingIds: ['p-1', 'z-9'] })), note: 'n' });
+  const promises = [{ outcome: 'kept' }, { outcome: 'kept' }, { outcome: 'broken' }];
+  const result = await plan({ whose: 'me', findings: [finding('p-1', 'patterns', ['j-1'], ['c-1'])], promises }, run);
+  assert.equal(result.goals.length, 2);
+  assert.deepEqual(result.goals[0].findingIds, ['p-1']);
+});
+
+test('private items and findings that cite them never reach the story prompt', async () => {
+  let sent;
+  const run = async (_name, input) => { sent = input.text; return { title: 'My year', story: 'I shipped a brand book.' }; };
+  const findings = [finding('p-1', 'patterns', ['j-2'], ['c-1']), finding('p-2', 'patterns', ['j-1'], ['c-1'])];
+  const result = await story({ whose: 'me', items: ITEMS, findings, audience: 'public' }, run);
+  assert.doesNotMatch(sent, /Therapy|j-2|p-1/);
+  assert.equal(result.withheldFindings, 1);
+});
+
+test('a story that repeats private words is blocked', async () => {
+  const run = async () => ({ title: 'My year', story: 'In session two we talked about saying no.' });
+  await assert.rejects(story({ whose: 'me', items: ITEMS, findings: [], audience: 'public' }, run), PrivacyError);
+});
+
+test('leak check ignores common short overlaps', () => {
+  assert.equal(findLeak('I talked about my year.', [ITEMS[1]]), null);
+});

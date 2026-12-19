@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "answered",
+        "thin",
+        "off_topic"
+      ]
+    },
+    "answer": {
+      "type": "string"
+    },
+    "months": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "saidIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "didIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "status",
+    "answer",
+    "saidIds",
+    "didIds"
+  ]
+}
