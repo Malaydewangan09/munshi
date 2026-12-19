@@ -109,3 +109,13 @@ test('research with no results says so instead of guessing', async () => {
   const result = await research({ goal: { title: 'x', firstStep: '' } }, null, async () => ({ answer: 'Go in March.', results: [] }));
   assert.deepEqual(result, { summary: NO_SOURCES, options: [], sources: [] });
 });
+
+test('one journal line with several resolutions gives one promise each, with its own text', async () => {
+  const run = async () => ({ patterns: [], turningPoints: [], blindSpots: [], promises: [
+    { saidId: 'j-1', promise: '  no client work on weekends ', outcome: 'broken', didIds: ['c-1', 'z-9'] },
+    { saidId: 'j-1', promise: 'save 15000 a month for Goa', outcome: 'broken', didIds: [] },
+  ] });
+  const { promises } = await analyze({ whose: 'me', items: ITEMS }, run);
+  assert.deepEqual(promises.map((p) => p.promise), ['no client work on weekends', 'save 15000 a month for Goa']);
+  assert.deepEqual(promises[0].didIds, ['c-1']);
+});

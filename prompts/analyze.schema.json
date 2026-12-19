@@ -150,6 +150,9 @@
           "saidId": {
             "type": "string"
           },
+          "promise": {
+            "type": "string"
+          },
           "outcome": {
             "type": "string",
             "enum": [
@@ -167,6 +170,7 @@
         },
         "required": [
           "saidId",
+          "promise",
           "outcome",
           "didIds"
         ]

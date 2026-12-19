@@ -11,7 +11,7 @@ A JSON object inside <user_input>:
 1. Patterns: what repeats across months (load, spending, mood, habits). 2 to 4.
 2. Turning points: dated moments after which things changed. 1 to 3.
 3. Blind spots: places where what was said and what was done disagree. Each one must cite at least one "said" id and at least one "did" id. 1 to 4.
-4. Promises: only "said" items that commit to something in the future ("no client work on weekends", "save 15000 a month", "swim twice a week", an action item). Skip feelings, observations and reports of what already happened ("good month", "loved the job", "client paid late"). One entry per item, with outcome "kept", "broken" or "unclear" and the "did" ids that show it.
+4. Promises: only "said" items that commit to something in the future ("no client work on weekends", "save 15000 a month", "swim twice a week", an action item). Skip feelings, observations and reports of what already happened ("good month", "loved the job", "client paid late"). One entry per commitment: a line with three resolutions gives three entries. Each entry has `promise`, that single commitment in the person's words under 80 characters ("save 15000 a month for Goa"), its outcome "kept", "broken" or "unclear", and the "did" ids that show it.
 
 # Rules
 Must:

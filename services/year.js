@@ -4,6 +4,7 @@ import { MAX_ITEM_CHARS, monthStats } from '../public/lib/items.js';
 
 export const GROUPS = Object.freeze({ patterns: 'p', turningPoints: 't', blindSpots: 'b' });
 const MIN_SOLID_IDS = 2;
+const MAX_PROMISE_CHARS = 120;
 const MAX_GOALS = 5;
 const LEAK_WINDOW_WORDS = 4;
 
@@ -30,7 +31,8 @@ export async function analyze({ whose, items }, run) {
   const result = await run('analyze', payload({ whose, items: items.map(toModelItem), months: monthStats(items) }));
   const findings = Object.entries(GROUPS).flatMap(([group, prefix]) =>
     result[group].map((f) => checkEvidence(f, knownIds, group)).filter(Boolean).map((f, i) => ({ ...f, id: `${prefix}-${i + 1}`, group, version: 1 })));
-  const promises = result.promises.filter((p) => knownIds.has(p.saidId));
+  const promises = result.promises.filter((p) => knownIds.has(p.saidId))
+    .map((p) => ({ ...p, promise: typeof p.promise === 'string' ? p.promise.trim().slice(0, MAX_PROMISE_CHARS) : '', didIds: p.didIds.filter((id) => knownIds.has(id)) }));
   return { findings, promises };
 }
 

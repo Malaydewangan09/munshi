@@ -424,10 +424,11 @@ a.pill { background: var(--ink); color: var(--bg); border-radius: var(--pill); t
 /* the bahi: promises with a stamp each */
 .bahi .rows li { grid-template-columns: 90px 1fr 1.2fr; align-items: center; }
 .bahi-did { display: flex; align-items: center; gap: 12px; font-size: 15px; }
-.stamp { flex: none; display: inline-block; padding: 3px 9px; border: 2px solid currentColor; border-radius: 6px; font: 700 12px ui-monospace, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; transform: rotate(-4deg); }
-.stamp.kept { color: #15803d; }
-.stamp.broken { color: #b91c1c; }
-.stamp.unclear { color: var(--muted); }
+.stamp { flex: none; display: inline-block; padding: 4px 10px; border-radius: var(--pill); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.stamp.kept { background: #dcfce7; color: #166534; }
+.stamp.broken { background: #fee2e2; color: #991b1b; }
+.stamp.unclear { background: var(--soft); color: var(--muted); }
+.bahi s.bahi-said { text-decoration-color: var(--muted); text-decoration-thickness: 1px; color: var(--muted); }
 .bahi .bahi-said { font-size: 16px; }
 .bahi-row.kept span.bahi-said { color: var(--ink); }
 .bahi-row.unclear span.bahi-said { color: var(--muted); }
