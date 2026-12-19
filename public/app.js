@@ -1,4 +1,4 @@
-import { parseFiles } from '/lib/items.js';
+import { parseFiles } from './lib/items.js';
 
 const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-log.txt', 'retro.txt'];
 const GROUP_TITLES = { patterns: 'Patterns', turningPoints: 'Turning points', blindSpots: 'Blind spots: said vs did' };
