@@ -56,20 +56,35 @@ document.querySelectorAll('.side-row[data-view], [data-go]').forEach((button) =>
   button.addEventListener('click', () => showView(button.dataset.view || button.dataset.go));
 });
 
+const LOGIN_LINES = {
+  idle: 'Name, please. I keep everyone\'s hisaab, not everyone\'s secrets.',
+  named: 'Noted in the register. Now the password.',
+  password: 'Not looking. A munshi only reads what you hand him.',
+};
+
 let pendingLogin = null;
 
 function showLogin(resolve) {
   const user = el('input', { id: 'login-user', autocomplete: 'username', required: true, maxLength: 100 });
   const pass = el('input', { id: 'login-pass', type: 'password', autocomplete: 'current-password', required: true, maxLength: 100 });
   const status = el('p', { className: 'status', role: 'status' });
-  const button = el('button', { type: 'submit', textContent: 'Sign in' });
-  const form = el('form', { className: 'pane login', id: 'login' }, [
-    el('h2', { textContent: 'sign in to open munshi' }),
-    el('p', { className: 'hint', textContent: 'Use the test account given with the submission.' }),
-    el('label', { htmlFor: user.id, textContent: 'Username' }), user,
-    el('label', { htmlFor: pass.id, textContent: 'Password' }), pass,
-    button, status,
+  const button = el('button', { type: 'submit', textContent: 'sign the register' });
+  const line = el('p', { className: 'login-line', ariaLive: 'polite', textContent: LOGIN_LINES.idle });
+  const say = (key) => { line.textContent = LOGIN_LINES[key]; };
+  const form = el('form', { className: 'login', id: 'login' }, [
+    el('div', { className: 'login-card' }, [
+      el('span', { className: 'login-face' }, [el('img', { src: '/munshi.svg', alt: '', width: 84, height: 77 })]),
+      line,
+      el('h2', { textContent: 'munshi does not open the bahi for strangers.' }),
+      el('p', { className: 'hint', textContent: 'Sign the register with the test account given with the submission.' }),
+      el('label', { htmlFor: user.id, textContent: 'Username' }), user,
+      el('label', { htmlFor: pass.id, textContent: 'Password' }), pass,
+      button, status,
+    ]),
   ]);
+  user.addEventListener('input', () => say(user.value ? 'named' : 'idle'));
+  pass.addEventListener('focus', () => { form.classList.add('is-looking-away'); say('password'); });
+  pass.addEventListener('blur', () => { form.classList.remove('is-looking-away'); say(user.value ? 'named' : 'idle'); });
   const bring = $('bring-h').closest('section');
   document.querySelectorAll('.view').forEach((section) => { section.hidden = true; });
   bring.before(form);
@@ -294,9 +309,9 @@ function monthStrip() {
     ]);
   });
   return el('div', { className: 'glance-months' }, [
-    el('h3', { textContent: 'weekends worked, and spend, month by month' }),
+    el('h3', { textContent: 'weekends worked, month by month' }),
     el('ol', { className: 'glance-grid', ariaLabel: 'Month by month, counted from your records' }, months),
-    el('p', { className: 'hint', textContent: 'Counted in code from your records, not by the AI. Highlighted: the two heaviest months for weekend work, events and spend together.' }),
+    el('p', { className: 'hint', textContent: 'Counted in code, not by the AI.' }),
   ]);
 }
 
@@ -349,7 +364,7 @@ function promiseLedger() {
       ]),
     ]);
   }).filter(Boolean);
-  return rows.length ? el('div', { className: 'glance-ledger bahi' }, [el('h3', { textContent: 'the bahi: every promise, stamped' }), el('ul', { className: 'rows' }, rows)]) : ledger();
+  return rows.length ? el('div', { className: 'glance-ledger bahi' }, [el('h3', { textContent: 'the bahi' }), el('ul', { className: 'rows' }, rows)]) : ledger();
 }
 
 // Headline numbers come from the analysis result and the records, never from free model text.
@@ -359,7 +374,7 @@ function hero() {
   const gap = state.findings.find((f) => f.group === 'blindSpots' && f.saidIds.length && f.didIds.length);
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const headline = total ? `${plural(total, 'promise')}. ${kept} kept.` : `${plural(state.findings.length, 'finding')}.`;
-  const verdict = gap ? `${gap.title}: you said it ${plural(gap.saidIds.length, 'time')}, ${plural(gap.didIds.length, 'record')} say otherwise.` : 'No promise and record clash strongly enough to call out.';
+  const verdict = gap ? `You said it ${plural(gap.saidIds.length, 'time')}. ${plural(gap.didIds.length, 'record')} disagree.` : 'Nothing clashes enough to call out.';
   return el('div', { className: 'hero-band' }, [
     el('div', {}, [
       el('p', { className: 'hero-kicker', textContent: "munshi's hisaab" }),
@@ -373,20 +388,13 @@ function hero() {
 function renderOverview() {
   const said = state.items.filter((i) => i.kind === 'said').length;
   const did = state.items.length - said;
-  const thin = state.findings.filter((f) => f.confidence === 'thin').length;
   $('overview-h').textContent = state.isSample ? "Meera's year" : whose() === 'team' ? "your team's year" : 'your year';
   $('overview').replaceChildren(...[
-    sourceLine(),
     missingSide(said, did),
     hero(),
     el('section', { className: 'glance', ariaLabel: 'Your year at a glance' }, [promiseLedger(), monthStrip()].filter(Boolean)),
-    el('p', { className: 'tally' }, [
-      'Munshi read ', el('b', { textContent: String(state.items.length) }), ' records: ',
-      el('b', { textContent: String(said) }), ' things you said, ', el('b', { textContent: String(did) }), ' things you did. ',
-      el('b', { textContent: String(state.findings.length) }), ` finding${state.findings.length === 1 ? '' : 's'}, `,
-      el('b', { textContent: String(thin) }), ' on thin evidence.',
-    ]),
     askSuggestions(),
+    sourceLine(),
   ].filter(Boolean));
 }
 

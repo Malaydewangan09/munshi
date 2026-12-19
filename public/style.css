@@ -247,10 +247,21 @@ details.finding:not([open]) .observation { display: -webkit-box; -webkit-line-cl
 }
 
 /* demo sign-in inside the app frame */
-.login { max-width: 383px; margin: 0 auto; padding: 49px 31px 56px; border-bottom: 0; text-align: center; }
-.login::before { content: ""; display: block; width: 63px; height: 57px; margin: 0 auto 17px; background: url(/munshi.svg) center / contain no-repeat; image-rendering: pixelated; }
-.login label { text-align: left; }
-.login button { width: 100%; margin-top: 17px; padding: 12px; }
+.login { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px; overflow: auto; background: linear-gradient(#1e1b4b, #3730a3 42%, #7e3fa0 68%, #e8687a 88%, #f9a23b); }
+.login-card { width: min(400px, 100%); box-sizing: border-box; padding: 32px 30px 26px; border-radius: 24px; background: var(--card); text-align: center; box-shadow: 0 24px 60px rgba(20, 10, 60, .35); }
+.login-card h2 { font-size: 24px; letter-spacing: -0.035em; margin: 6px 0 6px; }
+.login-card label { display: block; text-align: left; margin-top: 12px; }
+.login-card input { width: 100%; box-sizing: border-box; }
+.login-card button { width: 100%; margin-top: 18px; padding: 12px; }
+/* The munshi covers his eyes while the password is typed: two pixel hands over the glasses rows (4 to 6 of 11). */
+.login-face { position: relative; display: inline-block; line-height: 0; }
+.login-face img { image-rendering: pixelated; }
+.login-face::after { content: ""; position: absolute; left: 4%; right: 4%; top: 36.4%; height: 27.3%; background: #ffcf9e; box-shadow: 0 0 0 3px #16161a; opacity: 0; transform: translateY(40%); }
+.is-looking-away .login-face::after { opacity: 1; transform: none; }
+.login-line { min-height: 2.6em; margin: 10px auto 0; max-width: 30ch; font: 13px/1.4 ui-monospace, Menlo, monospace; color: var(--said); }
+@media (prefers-reduced-motion: no-preference) {
+  .login-face::after { transition: opacity .2s ease, transform .2s ease; }
+}
 .login .status { color: var(--did); min-height: 1.5em; }
 
 /* app window: sidebar + scrolling panes, like a real app */
@@ -432,9 +443,6 @@ a.pill { background: var(--ink); color: var(--bg); border-radius: var(--pill); t
   .bahi .rows li { grid-template-columns: 1fr; }
 }
 
-/* the tally: one line of totals, like the foot of a ledger page */
-.tally { margin: 8px 0 26px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
-.tally b { color: var(--ink); font-variant-numeric: tabular-nums; }
 @media (max-width: 768px) {
   .glance-grid { grid-template-columns: repeat(6, 1fr); }
   .glance-month:nth-child(7) { border-left: 0; }
