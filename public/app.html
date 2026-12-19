@@ -90,26 +90,29 @@
 
     <section id="plan-section" class="pane view" data-view="plan" aria-labelledby="plan-h" hidden>
       <h2 id="plan-h" tabindex="-1">a plan you can keep</h2>
-      <button id="plan" type="button">make next year's plan</button>
+      <p class="hint plan-rule">One goal for every promise you kept this year, never more than five. Munshi will not hand ten resolutions to someone who kept one.</p>
       <div id="plan-out" aria-live="polite"></div>
-      <button id="checkins" type="button" hidden>add check-ins to my calendar</button>
+      <div class="row plan-actions">
+        <button id="checkins" type="button" hidden>add check-ins to my calendar</button>
+        <button id="plan" type="button" class="soft">make next year's plan</button>
+      </div>
       <p id="checkins-note" class="hint" hidden></p>
       <button type="button" class="next" data-go="story">next: write a shareable story</button>
     </section>
 
     <section id="story-section" class="pane view" data-view="story" aria-labelledby="story-h" hidden>
       <h2 id="story-h" tabindex="-1">your shareable story</h2>
-      <label for="audience">Who is it for?</label>
-      <select id="audience">
-        <option value="public">Everyone (social media)</option>
-        <option value="family">Family</option>
-        <option value="self">Just me</option>
-      </select>
-      <fieldset class="private">
-        <legend>Keep private</legend>
-        <p class="hint">These are the records your findings rest on. Ticked ones, and any finding that cites them, stay out of the story. Munshi pre-ticked anything about health, money trouble or close relationships.</p>
-        <ul id="private-list" class="items"></ul>
+      <fieldset class="audience">
+        <legend>Who is it for?</legend>
+        <label><input type="radio" name="audience" value="public" checked> everyone</label>
+        <label><input type="radio" name="audience" value="family"> family</label>
+        <label><input type="radio" name="audience" value="self"> just me</label>
       </fieldset>
+      <details class="private">
+        <summary id="private-summary">Records kept out of the story</summary>
+        <p class="hint">Ticked records, and any finding that cites them, stay out of the story. Munshi pre-ticked anything about health, money trouble or close relationships.</p>
+        <ul id="private-list" class="items"></ul>
+      </details>
       <button id="story" type="button">write my story</button>
       <div id="story-out" aria-live="polite"></div>
       <button type="button" class="next" data-go="overview">back to the overview</button>

@@ -5,7 +5,7 @@ const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-lo
 const GROUP_TITLES = { patterns: 'Patterns', turningPoints: 'Turning points', blindSpots: 'Blind spots: said vs did' };
 const EVIDENCE_SHOWN = 3;
 const $ = (id) => document.getElementById(id);
-const state = { files: [], isSample: false, items: [], findings: [], promises: [], goals: [], source: null, isSignedIn: false, told: [] };
+const state = { files: [], isSample: false, items: [], yearMonths: [], findings: [], promises: [], goals: [], source: null, isSignedIn: false, told: [] };
 const SOURCE_NAMES = { told: 'intentions from your description', recalled: 'events from your description', promise: 'typed promises', journal: 'journal notes', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
 // Pre-ticks records that usually should not go into a public story: health, money trouble, close relationships.
 const SENSITIVE = /\b(therap\w*|doctor|hospital|clinic|dengue|fever|ill|sick|health|anxious|panic|scared|loan|debt|withdrawal|salary|breakup|divorce)\b/i;
@@ -17,7 +17,9 @@ function el(tag, props = {}, children = []) {
 }
 
 const whose = () => document.querySelector('input[name="whose"]:checked').value;
-const byId = (id) => state.items.find((i) => i.id === id);
+// Built once per load; findings look up every cited id, so a scan per lookup grows with records times citations.
+let itemsById = new Map();
+const byId = (id) => itemsById.get(id);
 
 async function api(action, extra) {
   const res = await fetch(`/api/${action}`, {
@@ -43,6 +45,8 @@ function showView(view, { shouldFocus = true } = {}) {
     else tab.removeAttribute('aria-current');
   });
   $('panes').scrollTop = 0;
+  // The plan needs no input beyond the analysis, so the tab writes it on first visit instead of waiting for a click.
+  if (view === 'plan' && !state.goals.length && !$('plan').disabled) $('plan').click();
   if (shouldFocus) document.querySelector(`.view[data-view="${view}"] h2`).focus();
 }
 
@@ -151,6 +155,9 @@ async function busy(button, target, work) {
 
 function setItems(items) {
   state.items = items;
+  itemsById = new Map(items.map((i) => [i.id, i]));
+  const year = String(reviewYear(state.files));
+  state.yearMonths = monthStats(items).filter((m) => m.month.startsWith(year));
   state.findings = [];
   const list = $('items');
   list.replaceChildren(...items.map((item) => {
@@ -231,9 +238,9 @@ function safeUrl(url) {
 // Search snippets carry markdown and list debris from the source page.
 const cleanSnippet = (text) => text.replace(/!?\[[^\]]*\]?\(?[^)\s]*\)?/g, ' ').replace(/[#*_|>]+/g, ' ').replace(/\s+-\s+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^-\s*/, '');
 
-function researchBlock(goal) {
+function researchBlock(goal, label = 'do the first step for me') {
   const out = el('div', { className: 'research', ariaLive: 'polite' });
-  const button = el('button', { type: 'button', className: 'soft', textContent: 'do the first step for me' });
+  const button = el('button', { type: 'button', className: 'soft', textContent: label });
   button.addEventListener('click', () => busy(button, out, async () => {
     const result = await api('research', { goal: { title: goal.title, firstStep: goal.firstStep }, items: undefined, findings: undefined });
     const options = result.options.map((o) => {
@@ -294,8 +301,7 @@ function ledger() {
 
 // Twelve months side by side, computed from the records, with the two heaviest marked.
 function monthStrip() {
-  const year = String(reviewYear(state.files));
-  const stats = monthStats(state.items).filter((m) => m.month.startsWith(year));
+  const stats = state.yearMonths;
   // Told or typed years have no events or spend to count, so the strip would be empty boxes.
   if (!stats.some((m) => m.events || m.spend)) return null;
   const heavy = new Set(heaviestMonths(stats));
@@ -318,8 +324,7 @@ function monthStrip() {
 const ASK_SUGGESTIONS = ['Which months drained me most, and why?', 'What did I keep doing that I said I would stop?', 'Where did my money go?'];
 
 function heavyMonthNames() {
-  const year = String(reviewYear(state.files));
-  return heaviestMonths(monthStats(state.items).filter((m) => m.month.startsWith(year))).map((m) => MONTH_NAMES[Number(m.slice(5, 7)) - 1]);
+  return heaviestMonths(state.yearMonths).map((m) => MONTH_NAMES[Number(m.slice(5, 7)) - 1]);
 }
 
 function askSuggestions() {
@@ -347,23 +352,52 @@ const STAMPS = { kept: 'kept', broken: 'broken', unclear: 'no proof' };
 const UNDATED_SOURCES = new Set(['promise', 'told', 'recalled']);
 const shortText = (text) => (text.length > LEDGER_CHARS ? `${text.slice(0, LEDGER_CHARS).trimEnd()}...` : text);
 
-// The bahi: one line per promise Munshi found, stamped with the outcome the analysis gave it.
-function promiseLedger() {
-  const rows = state.promises.map((p) => {
+const RECEIPTS_SHOWN = 6;
+const shortDate = (date) => `${Number(date.slice(8, 10))} ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]}`;
+const newestFirst = (a, b) => (b.date || '').localeCompare(a.date || '');
+
+// The same promise made several times usually rests on the same records, so it is one line with every date it was said.
+function promiseGroups() {
+  const groups = new Map();
+  for (const p of state.promises) {
     const said = byId(p.saidId);
-    if (!said) return null;
-    // The latest record settles a promise best: three savings transfers mean little after the withdrawal that followed.
-    const did = (p.didIds || []).map(byId).filter(Boolean).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
-    return el('li', { className: `bahi-row ${p.outcome}` }, [
-      el('span', { className: 'when', textContent: UNDATED_SOURCES.has(said.source) || !said.date ? 'said' : `said ${said.date}` }),
-      // Only a broken promise is struck through; a kept or unproven one still stands.
-      el(p.outcome === 'broken' ? 's' : 'span', { className: 'bahi-said', textContent: shortText(p.promise || said.text) }),
-      el('span', { className: 'bahi-did' }, [
-        el('span', { className: `stamp ${p.outcome}`, textContent: STAMPS[p.outcome] }),
-        el('span', { textContent: did.length ? `${shortText(did[0].text)}${did.length > 1 ? ` and ${did.length - 1} more` : ''}` : 'nothing in your records answers it' }),
+    if (!said) continue;
+    const did = [...new Set(p.didIds || [])].map(byId).filter(Boolean).sort(newestFirst);
+    const key = did.length ? `${p.outcome}|${did.map((d) => d.id).join(',')}` : `${p.saidId}|${p.promise}`;
+    if (!groups.has(key)) groups.set(key, { outcome: p.outcome, text: p.promise || said.text, said: [], did });
+    groups.get(key).said.push(said);
+  }
+  return [...groups.values()];
+}
+
+function saidLine(saidItems) {
+  const dated = saidItems.filter((i) => i.date && !UNDATED_SOURCES.has(i.source)).map((i) => shortDate(i.date));
+  if (!dated.length) return 'you said it';
+  return saidItems.length > 1 ? `said ${saidItems.length} times: ${dated.join(', ')}` : `said ${dated[0]}`;
+}
+
+// The bahi: one row per promise, stamped. Opening a row shows its receipts and offers help for next year.
+function promiseLedger() {
+  const rows = promiseGroups().map((g) => {
+    const receipts = g.did.slice(0, RECEIPTS_SHOWN).map((d) => el('li', {}, [el('span', { className: 'when', textContent: d.date ? shortDate(d.date) : 'undated' }), el('span', { textContent: d.text })]));
+    return el('li', { className: `bahi-row ${g.outcome}` }, [
+      el('details', {}, [
+        el('summary', {}, [
+          el('span', { className: `stamp ${g.outcome}`, textContent: STAMPS[g.outcome] }),
+          el('span', { className: 'bahi-main' }, [
+            el(g.outcome === 'broken' ? 's' : 'span', { className: 'bahi-said', textContent: shortText(g.text) }),
+            el('span', { className: 'bahi-meta', textContent: saidLine(g.said) }),
+          ]),
+          el('span', { className: 'bahi-count', textContent: g.did.length ? `${g.did.length} record${g.did.length === 1 ? '' : 's'}` : 'no records' }),
+        ]),
+        el('div', { className: 'bahi-open' }, [
+          receipts.length ? el('ul', { className: 'receipts', ariaLabel: 'Records behind this' }, receipts) : el('p', { className: 'hint', textContent: 'Nothing in your records answers this promise.' }),
+          g.did.length > RECEIPTS_SHOWN ? el('p', { className: 'hint', textContent: `and ${g.did.length - RECEIPTS_SHOWN} more in your records` }) : null,
+          g.outcome === 'kept' ? null : researchBlock({ title: `How to keep this promise: ${g.text}`.slice(0, 200), firstStep: '' }, 'help me keep it next year'),
+        ]),
       ]),
     ]);
-  }).filter(Boolean);
+  });
   return rows.length ? el('div', { className: 'glance-ledger bahi' }, [el('h3', { textContent: 'the bahi' }), el('ul', { className: 'rows' }, rows)]) : ledger();
 }
 
@@ -418,11 +452,16 @@ function renderPrivacy() {
   // Calendar and log entries rarely say anything personal, so only written notes and sensitive records are listed.
   const used = state.items.filter((i) => cited.has(i.id) && (i.kind === 'said' || SENSITIVE.test(i.text)));
   used.forEach((i) => { if (SENSITIVE.test(i.text)) i.isPrivate = true; });
+  const countPrivate = () => {
+    const n = used.filter((i) => i.isPrivate).length;
+    $('private-summary').textContent = `${n} record${n === 1 ? '' : 's'} kept out of the story. Change`;
+  };
   $('private-list').replaceChildren(...used.map((item) => {
     const box = el('input', { type: 'checkbox', checked: item.isPrivate });
-    box.addEventListener('change', () => { item.isPrivate = box.checked; });
-    return el('li', {}, [el('label', {}, [box, el('span', { textContent: `${item.date || 'no date'}: ${item.text}` })])]);
+    box.addEventListener('change', () => { item.isPrivate = box.checked; countPrivate(); });
+    return el('li', {}, [el('label', {}, [box, el('span', { className: 'when', textContent: item.date ? shortDate(item.date) : 'undated' }), el('span', { textContent: item.text })])]);
   }));
+  countPrivate();
 }
 
 function analyze() {
@@ -581,6 +620,7 @@ $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async (
     sourceLine(),
   );
   state.goals = result.goals;
+  $('plan').textContent = 'write it again';
   note('plan', `${result.goals.length} goal${result.goals.length === 1 ? '' : 's'} ready`);
   $('checkins').hidden = result.goals.length === 0;
 }));
@@ -598,12 +638,29 @@ $('checkins').addEventListener('click', () => {
   $('checkins-note').textContent = `Downloaded ${state.goals.length * 4} check-ins for ${year}: 15 March, June, September and December. Open the file to add them to Google Calendar, Apple Calendar or Outlook.`;
 });
 
+function shareRow(text) {
+  const status = el('span', { className: 'hint', role: 'status' });
+  const copy = el('button', { type: 'button', textContent: 'copy the story' });
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = 'Copied.';
+    } catch {
+      status.textContent = 'Copy is blocked here. Select the text instead.';
+    }
+  });
+  const share = navigator.share && el('button', { type: 'button', className: 'soft', textContent: 'share' });
+  share?.addEventListener('click', () => navigator.share({ text }).catch(() => {}));
+  return el('div', { className: 'row share-row' }, [copy, share, status]);
+}
+
 $('story').addEventListener('click', () => busy($('story'), $('story-out'), async () => {
-  const result = await api('story', { audience: $('audience').value });
+  const result = await api('story', { audience: document.querySelector('input[name="audience"]:checked').value });
   const withheld = result.withheldFindings ? `${result.withheldFindings} finding(s) left out because they rest on private records.` : 'Nothing private was used.';
   $('story-out').replaceChildren(
     el('p', { className: 'hint', textContent: withheld }),
     el('article', { className: 'story' }, [el('h3', { textContent: result.title }), el('p', { textContent: result.story })]),
+    shareRow(`${result.title}\n\n${result.story}`),
     sourceLine(),
   );
   note('story', 'story ready');
