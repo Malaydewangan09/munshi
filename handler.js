@@ -29,6 +29,14 @@ const send = (res, status, body, type = 'application/json') => {
 };
 
 const API_ROUTE = /^\/api\/(analyze|ask|challenge|plan|story)$/;
+const ACTIONS = new Set(['analyze', 'ask', 'challenge', 'plan', 'story']);
+
+// Vercel may hand the dynamic route segment over as ?action= instead of in the path.
+function findAction(url) {
+  const { pathname, searchParams } = new URL(url, 'http://local');
+  const action = pathname.match(API_ROUTE)?.[1] || searchParams.get('action');
+  return { pathname, action: ACTIONS.has(action) ? action : null };
+}
 
 async function handleApi(action, req, res, deps) {
   const ip = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
@@ -55,8 +63,7 @@ function sendError(res, err) {
 
 export async function handle(req, res, deps = { runPrompt }) {
   try {
-    const path = req.url.split('?')[0];
-    const action = path.match(API_ROUTE)?.[1];
+    const { pathname: path, action } = findAction(req.url);
     if (req.method === 'POST' && action) return await handleApi(action, req, res, deps);
     if (path.startsWith('/api/')) return send(res, 404, { error: 'Unknown action.' });
     if (req.method === 'GET' && req.url === '/healthz') return send(res, 200, { ok: true });

@@ -62,3 +62,9 @@ test('hides internal errors from the client', async () => {
   assert.equal(res.status, 500);
   assert.doesNotMatch(res.json.error, /password/);
 });
+
+test('accepts the action as a query parameter, as Vercel sometimes passes it', async () => {
+  const runPrompt = async () => ({ patterns: [], turningPoints: [], blindSpots: [], promises: [] });
+  assert.equal((await post('/api/[action]?action=analyze', VALID, runPrompt)).status, 200);
+  assert.equal((await post('/api/[action]?action=delete', VALID, runPrompt)).status, 404);
+});
