@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { GEMINI_MODEL, CACHE_ENTRIES, CEREBRAS_MODEL, GROQ_LAST_RESORT_MODEL, GROQ_SEARCH_MODELS, GROQ_MAX_OUTPUT_TOKENS, GROQ_PRIMARY_MODEL, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
+import { GEMINI_MODEL, CACHE_ENTRIES, CEREBRAS_MODEL, GROQ_LAST_RESORT_MODEL, GROQ_MAX_OUTPUT_TOKENS, GROQ_PRIMARY_MODEL, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
 import { findSchemaErrors } from './schema.js';
 
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
@@ -147,69 +147,4 @@ export async function runPrompt(name, { text, audio }, fetchImpl = fetch, onSour
     }
   }
   throw new UpstreamError('The AI could not give a clear answer right now. Try again in a minute.');
-}
-
-// Search results arrive as nested objects whose shape differs by provider; anything with a url and a title counts.
-function collectSources(node, found = []) {
-  if (Array.isArray(node)) node.forEach((n) => collectSources(n, found));
-  else if (node && typeof node === 'object') {
-    const url = node.url || node.uri;
-    if (typeof url === 'string' && /^https:\/\//.test(url)) found.push({ title: String(node.title || new URL(url).hostname), url });
-    else Object.values(node).forEach((v) => collectSources(v, found));
-  }
-  return found;
-}
-
-const firstJsonObject = (text) => {
-  const start = text?.indexOf('{') ?? -1;
-  const end = text?.lastIndexOf('}') ?? -1;
-  return start >= 0 && end > start ? text.slice(start, end + 1) : null;
-};
-
-const searchWithGroq = (model) => Object.assign(async function searchWithGroqModel({ system, text }, fetchImpl) {
-  const body = await postJson(fetchImpl, `${GROQ_URL}/chat/completions`, { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, {
-    model,
-    temperature: 0.2,
-    messages: [{ role: 'system', content: system }, { role: 'user', content: fence(text) }],
-  });
-  const message = body.choices?.[0]?.message;
-  return { text: message?.content, sources: collectSources(message?.executed_tools || []) };
-}, { label: model });
-
-async function searchWithGemini({ system, text }, fetchImpl) {
-  const body = await postJson(fetchImpl, GEMINI_URL, { 'x-goog-api-key': process.env.GEMINI_API_KEY }, {
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: 'user', parts: [{ text: fence(text) }] }],
-    tools: [{ google_search: {} }],
-    generationConfig: { temperature: 0.2 },
-  });
-  const candidate = body.candidates?.[0];
-  return { text: candidate?.content?.parts?.map((p) => p.text || '').join(''), sources: collectSources(candidate?.groundingMetadata?.groundingChunks || []) };
-}
-searchWithGemini.label = `${GEMINI_MODEL} with Google Search`;
-
-/**
- * Runs a prompt with live web search. Returns { answer, sources }: the parsed JSON answer and the pages the search
- * actually returned, taken from provider metadata, never from the model's text. Not cached, since results go stale.
- */
-export async function searchPrompt(name, { text }, fetchImpl = fetch, onSource = () => {}) {
-  const started = Date.now();
-  const searchers = [...(process.env.GROQ_API_KEY ? GROQ_SEARCH_MODELS.map(searchWithGroq) : []), process.env.GEMINI_API_KEY && searchWithGemini].filter(Boolean);
-  if (!searchers.length) throw new UpstreamError('No AI key is set on the server. Set GROQ_API_KEY or GEMINI_API_KEY.');
-  const { system, schema } = await loadPrompt(name);
-  for (const searcher of searchers) {
-    try {
-      const { text: reply, sources } = await searcher({ system, text }, fetchImpl);
-      const answer = parseAnswer(firstJsonObject(reply), schema);
-      if (answer) {
-        onSource({ model: searcher.label, ms: Date.now() - started, isCached: false, at: new Date().toISOString() });
-        return { answer, sources };
-      }
-      console.error(`prompt ${name}: ${searcher.label} reply was not valid JSON`);
-    } catch (err) {
-      if (!(err instanceof UpstreamError) && err.name !== 'TimeoutError') throw err;
-      console.error(`prompt ${name}: ${searcher.label} failed: ${err.name}`);
-    }
-  }
-  throw new UpstreamError('The web search is busy right now. Try again in a minute.');
 }

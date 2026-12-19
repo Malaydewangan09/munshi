@@ -6,10 +6,6 @@ export const GROQ_PRIMARY_MODEL = 'openai/gpt-oss-120b';
 export const GROQ_LAST_RESORT_MODEL = 'openai/gpt-oss-20b';
 // Same open model on a second free provider, so one exhausted quota does not stop the app.
 export const CEREBRAS_MODEL = 'gpt-oss-120b';
-// Groq's compound model runs its own web search; Gemini with Google Search is the fallback.
-export const GROQ_SEARCH_MODELS = ['groq/compound', 'compound-beta', 'compound-beta-mini'];
-export const MAX_RESEARCH_OPTIONS = 3;
-export const MAX_RESEARCH_SOURCES = 6;
 export const CACHE_ENTRIES = 200;
 // Free tier counts input plus this cap against 8000 tokens a minute.
 export const GROQ_MAX_OUTPUT_TOKENS = 2500;

@@ -55,10 +55,6 @@ test('a JSON body that is not an object is a 400, not a crash', async () => {
   assert.equal((await call('/api/login', { method: 'POST', body: 'null', cookie: null })).status, 400);
 });
 
-test('research needs a goal title', async () => {
-  assert.equal((await call('/api/research', { method: 'POST', body: JSON.stringify({ whose: 'me', goal: {} }) })).status, 400);
-});
-
 test('rejects a story without a known audience', async () => {
   assert.equal((await post('/api/story', { ...VALID, audience: 'everyone' })).status, 400);
 });

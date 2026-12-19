@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NO_SOURCES, analyze, ask, backedOptions, research, challenge, checkEvidence, findLeak, plan, story, PrivacyError } from '../services/year.js';
+import { analyze, ask, challenge, checkEvidence, findLeak, plan, story, PrivacyError } from '../services/year.js';
 import { ITEMS, finding } from './helpers.js';
 
 const known = new Set(ITEMS.map((i) => i.id));
@@ -93,20 +93,4 @@ test('a finding never carries more evidence ids than the next request accepts', 
   const checked = checkEvidence({ saidIds: ['j-1', 'j-1'], didIds: ids }, new Set(['j-1', ...ids]), 'patterns');
   assert.equal(checked.didIds.length, 50);
   assert.deepEqual(checked.saidIds, ['j-1']);
-});
-
-test('research links only pages the search returned, never the model\'s own urls', () => {
-  const sources = [{ title: 'padi.com', url: 'https://redirect.example/abc' }, { title: 'Koh Tao guide', url: 'https://kohtao.example/best-time' }];
-  const options = backedOptions([
-    { title: 'Course', detail: 'Open water course, check the link', url: 'https://www.padi.com/courses/open-water' },
-    { title: 'Season', detail: 'Best months', url: 'https://kohtao.example/best-time' },
-    { title: 'Made up', detail: 'Cheap dives', url: 'https://invented.example/deal' },
-  ], sources);
-  assert.deepEqual(options.map((o) => o.url), ['https://redirect.example/abc', 'https://kohtao.example/best-time']);
-});
-
-test('research with no sources says so instead of showing options', async () => {
-  const search = async () => ({ answer: { summary: 'Go in March.', options: [{ title: 'x', detail: 'y', url: 'https://a.example' }] }, sources: [] });
-  const result = await research({ whose: 'me', goal: { title: 'Thailand scuba', why: '', firstStep: '' } }, null, search);
-  assert.deepEqual(result, { summary: NO_SOURCES, options: [], sources: [] });
 });

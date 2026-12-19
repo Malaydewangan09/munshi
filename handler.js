@@ -3,7 +3,7 @@ import { extname, normalize } from 'node:path';
 import { MAX_BODY_BYTES } from './config.js';
 import { SECURITY_HEADERS, isRateLimited } from './security.js';
 import { ValidationError, validators } from './validate.js';
-import { UpstreamError, runPrompt, searchPrompt } from './model.js';
+import { UpstreamError, runPrompt } from './model.js';
 import * as year from './services/year.js';
 import { AuthError, clearedCookie, hasSession, isValidLogin, sessionCookie } from './auth.js';
 
@@ -34,8 +34,8 @@ const send = (res, status, body, type = 'application/json', extraHeaders = {}) =
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 };
 
-const API_ROUTE = /^\/api\/(analyze|ask|challenge|plan|story|talk|research|login|logout|session)$/;
-const ACTIONS = new Set(['analyze', 'ask', 'challenge', 'plan', 'story', 'talk', 'research']);
+const API_ROUTE = /^\/api\/(analyze|ask|challenge|plan|story|talk|login|logout|session)$/;
+const ACTIONS = new Set(['analyze', 'ask', 'challenge', 'plan', 'story', 'talk']);
 const AUTH_ACTIONS = new Set(['login', 'logout', 'session']);
 
 // Vercel may hand the dynamic route segment over as ?action= instead of in the path.
@@ -61,10 +61,8 @@ async function handleApi(action, req, res, deps) {
   if (isRateLimited(clientIp(req))) return send(res, 429, { error: 'Too many requests. Wait a minute and try again.' });
   const input = validators[action](await readJson(req));
   const source = {};
-  const record = (info) => Object.assign(source, info);
-  const run = (name, prompt) => deps.runPrompt(name, prompt, fetch, record);
-  const search = (name, prompt) => deps.searchPrompt(name, prompt, fetch, record);
-  const result = await year[action](input, run, search);
+  const run = (name, prompt) => deps.runPrompt(name, prompt, fetch, (info) => Object.assign(source, info));
+  const result = await year[action](input, run);
   return send(res, 200, { result, source });
 }
 
@@ -85,7 +83,7 @@ function sendError(res, err) {
   return send(res, 500, { error: 'Something went wrong on our side. Try again.' });
 }
 
-export async function handle(req, res, deps = { runPrompt, searchPrompt, env: process.env }) {
+export async function handle(req, res, deps = { runPrompt, env: process.env }) {
   try {
     const { pathname: path, action } = findAction(req.url);
     if (AUTH_ACTIONS.has(action) && (req.method === 'POST' || action === 'session')) return await handleAuth(action, req, res, deps.env);
