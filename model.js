@@ -7,6 +7,8 @@ const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GE
 const GROQ_URL = 'https://api.groq.com/openai/v1';
 const promptCache = new Map();
 const answerCache = new Map();
+// A story is checked for private details after it returns, so a cached one would repeat a leak on every retry.
+const UNCACHED_PROMPTS = new Set(['story']);
 
 export class UpstreamError extends Error {}
 
@@ -23,7 +25,14 @@ async function loadPrompt(name) {
 }
 
 // User data is wrapped in tags so the prompt can treat it as data, not instructions.
-export const fence = (text) => `<user_input>${text.replaceAll('</user_input>', '')}</user_input>`;
+const INPUT_TAG = /<\/?\s*user_input[^>]*>/gi;
+
+// Stripping repeats until nothing changes, so nested tags such as "</user_</user_input>input>" cannot rebuild one.
+export function fence(text) {
+  let clean = text;
+  for (let previous = ''; previous !== clean;) { previous = clean; clean = clean.replace(INPUT_TAG, ''); }
+  return `<user_input>${clean}</user_input>`;
+}
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -104,7 +113,8 @@ function remember(key, answer) {
  */
 export async function runPrompt(name, { text, audio }, fetchImpl = fetch, onSource = () => {}) {
   const key = createHash('sha256').update(`${name}\n${text}\n${audio?.data || ''}`).digest('hex');
-  if (answerCache.has(key)) {
+  const isCacheable = !UNCACHED_PROMPTS.has(name);
+  if (isCacheable && answerCache.has(key)) {
     const cached = answerCache.get(key);
     onSource({ ...cached.source, isCached: true });
     return cached.answer;
@@ -120,7 +130,7 @@ export async function runPrompt(name, { text, audio }, fetchImpl = fetch, onSour
         if (answer) {
           const source = { model: provider.label, ms: Date.now() - started, isCached: false, at: new Date().toISOString() };
           onSource(source);
-          return remember(key, { answer, source }).answer;
+          return isCacheable ? remember(key, { answer, source }).answer : answer;
         }
         console.error(`prompt ${name}: answer did not match schema on attempt ${attempt}`);
       }

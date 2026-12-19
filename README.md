@@ -61,7 +61,7 @@ One prompt per job in `prompts/`, each with a role, input, task, rules ordered M
 | Problem alignment | Requirements map above |
 | Security | Sign-in checked in constant time against env vars, signed HttpOnly SameSite=Strict session cookie with expiry and no server state, login rate limited, CSP, HSTS, frame and referrer headers, rate limit, allowlist validation of every field, user data fenced in `<user_input>`, private data never sent to the story prompt, key only in env, internal errors never reach the client |
 | Efficiency | Parsing and counting in code, one model call per action, prompt files cached, 25s timeout, stateless server, input capped at 500 items |
-| Testing | `npm test`: 54 tests, Node built-in runner, no network |
+| Testing | `npm test`: 55 tests, Node built-in runner, no network |
 | Accessibility | Semantic sections and headings, labelled inputs, `aria-live` results, focus moves to findings, keyboard-operable voice input, evidence marked by text not colour alone, light and dark contrast, reduced motion |
 
 ## Run
