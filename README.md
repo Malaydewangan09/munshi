@@ -1,17 +1,37 @@
-# Munshi
+<p align="center"><img src="public/munshi.svg" alt="Munshi, a pixel bookkeeper with an orange cap and blue glasses" width="120"></p>
 
-"Saal ka hisaab": settling the year's account. An honest year-in-review assistant. It reads what you said (journal, resolutions, retros) against what you did (calendar, expenses, project log), finds patterns, turning points and blind spots with the evidence for each, and turns them into a plan you can keep and a story you can share.
+<h1 align="center">Munshi</h1>
 
-Live: https://hisaab-sigma-eight.vercel.app
+<p align="center">He keeps your year's hisaab: what you said, against what you did.<br>
+<a href="https://hisaab-sigma-eight.vercel.app">Live demo</a> · <a href="prompts">Prompts</a> · <a href="test">Tests</a></p>
+
+<p align="center"><img src="docs/landing.png" alt="Munshi landing page with the live app inside a blue frame" width="820"></p>
+
+A munshi is the bookkeeper who writes down every rupee and remembers who promised what. This one is an honest year-in-review assistant. It reads what you said (journal, resolutions, retros) against what you did (calendar, expenses, project log), finds patterns, turning points and blind spots with the evidence for each, and turns them into a plan you can keep and a story you can share.
 
 ## Why
 The problem: "Build a GenAI-powered assistant that turns a person's or team's year into honest, insight-rich reflection... with every insight tied to specific evidence and a plain admission when the evidence is thin."
 
 Meera, 31, a freelance designer in Pune, feels her year was exhausting but cannot say why. Her journal and retros say "no weekend work" five times. Her calendar has 18 weekend client events from August to December. Munshi shows her that, kindly, with the records side by side.
 
+## Architecture
+```mermaid
+flowchart LR
+  F["Your files<br>.txt .ics .csv"] --> P["Browser<br>parse into dated records<br>j-3, c-41, e-12"]
+  P -->|records + private flags| H["handler.js<br>headers, rate limit, validation"]
+  H --> S["services/year.js<br>evidence check, thin flag,<br>privacy filter, plan cap"]
+  S --> M["model.js<br>prompt file + JSON schema"]
+  M -->|first| G["Groq<br>gpt-oss-120b, Whisper"]
+  M -.->|fallback| X["Gemini Flash"]
+  M --> V["schema.js<br>check, retry once"]
+  V --> S
+  S -->|checked findings| P
+```
+Every model answer passes through code before you see it: the shape is checked against the schema, every cited record id must exist in your input, and the story is scanned for anything marked private.
+
 ## How it works
 1. **Bring**: upload `.txt` notes, `.ics` calendar, `.csv` expenses or activity, project logs, retros. Or load Meera's sample year. Files are parsed in the browser into dated items with ids (`j-3`, `c-41`). Mark any item private.
-2. **Analyze**: Gemini returns patterns, turning points and blind spots. Code drops any cited id that is not in the input and marks a finding "thin" when it rests on fewer than two records, or when a blind spot lacks either side.
+2. **Analyze**: the model (Groq first, Gemini as fallback) returns patterns, turning points and blind spots. Code drops any cited id that is not in the input and marks a finding "thin" when it rests on fewer than two records, or when a blind spot lacks either side.
 3. **Ask**: any question, typed or spoken in Hindi or English. Per-month counts (events, weekend events, spend) are computed in code and given to the model as facts.
 4. **Challenge**: push back on any finding. The model revises or keeps it with a reason. Revised findings keep their id and get a new version that records why.
 5. **Plan**: the number of goals is capped in code by the promises actually kept this year.
@@ -40,7 +60,7 @@ One prompt per job in `prompts/`, each with a role, input, task, rules ordered M
 | Problem alignment | Requirements map above |
 | Security | CSP, HSTS, frame and referrer headers, rate limit, allowlist validation of every field, user data fenced in `<user_input>`, private data never sent to the story prompt, key only in env, internal errors never reach the client |
 | Efficiency | Parsing and counting in code, one model call per action, prompt files cached, 25s timeout, stateless server, input capped at 500 items |
-| Testing | `npm test`: 36 tests, Node built-in runner, no network |
+| Testing | `npm test`: 42 tests, Node built-in runner, no network |
 | Accessibility | Semantic sections and headings, labelled inputs, `aria-live` results, focus moves to findings, keyboard-operable voice input, evidence marked by text not colour alone, light and dark contrast, reduced motion |
 
 ## Run

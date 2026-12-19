@@ -14,7 +14,7 @@
   <a class="brand" href="/"><img src="/munshi.svg" alt="" width="30" height="28">munshi</a>
   <div class="links">
     <a href="#how">how it works</a>
-    <a href="https://github.com/Malaydewangan09/hisaab/tree/main/prompts">prompts</a>
+    <a href="https://github.com/Malaydewangan09/munshi/tree/main/prompts">prompts</a>
     <button type="button" class="pill open-sample">open meera's year</button>
   </div>
 </nav>
@@ -92,6 +92,17 @@
   </main>
 </div>
 
+
+<section class="ledger" aria-labelledby="ledger-h">
+  <h2 id="ledger-h">every year has a few of these.</h2>
+  <p class="lead">Three lines from Meera's sample year. The promise is on the left, what the records show is on the right.</p>
+  <ul class="rows">
+    <li><span class="when">said 5 times, 2 Jan to 12 Oct</span><s>No client work on weekends.</s><strong>18 weekends with client calls, Aug to Dec.</strong></li>
+    <li><span class="when">said 2 Jan</span><s>&#8377;15,000 a month for Goa.</s><strong>3 transfers, then &#8377;45,000 out for rent on 29 Oct.</strong></li>
+    <li><span class="when">said 30 Sep</span><s>Cook three nights a week.</s><strong>18 Swiggy orders in October.</strong></li>
+  </ul>
+</section>
+
 <section class="how" id="how" aria-labelledby="how-h">
   <h2 id="how-h">what munshi does with your year</h2>
   <ol class="steps">
@@ -102,8 +113,43 @@
   </ol>
 </section>
 
+<section class="wont" aria-labelledby="wont-h">
+  <img src="/munshi.svg" alt="" width="180" height="165">
+  <div>
+    <h2 id="wont-h">what munshi won't do</h2>
+    <ul>
+      <li><b>Cite a record that isn't there.</b> Every evidence id is checked in code. Unknown ones are dropped.</li>
+      <li><b>Sound sure on thin evidence.</b> A finding that rests on one record is marked thin, with the reason.</li>
+      <li><b>Leak what you marked private.</b> Private records are removed before the story is written, and the story is scanned again after.</li>
+      <li><b>Promise you a new you.</b> Next year's plan is capped by how many promises you actually kept this year.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="faq" aria-labelledby="faq-h">
+  <h2 id="faq-h">questions</h2>
+  <details><summary>Is Meera real?</summary><p>No. Meera's journal, calendar, expenses, project log and retros are made up so you can try Munshi without your own files. Everything Munshi says about her is generated live.</p></details>
+  <details><summary>Where do my files go?</summary><p>They are read in your browser. The dated records are sent to the server for each request and passed to the model. Nothing is written to disk or a database. Recent answers are kept in memory for a short while so the same question is not asked twice.</p></details>
+  <details><summary>How do I get my calendar out?</summary><p>In Google Calendar, open Settings, then Import and export, then Export. Unzip the download and pick the .ics file here.</p></details>
+  <details><summary>Which AI does it use?</summary><p>Open models on Groq (gpt-oss-120b first), Whisper for voice questions, and Gemini Flash when Groq is busy. Each job has its own prompt file and JSON schema, linked in the footer.</p></details>
+  <details><summary>Can I ask in Hindi?</summary><p>Yes. Tap Speak and ask in Hindi or English.</p></details>
+  <details><summary>Can I use it for my team?</summary><p>Yes. Pick "My team's" and bring sprint retros, a project log and the team calendar.</p></details>
+</section>
+
+<section class="closer" aria-labelledby="closer-h">
+  <img src="/munshi.svg" alt="" width="96" height="88">
+  <h2 id="closer-h">settle this year's hisaab.</h2>
+  <div class="cta">
+    <button type="button" class="big open-sample">open meera's year</button>
+    <a class="big soft" href="#app">use my own files</a>
+  </div>
+</section>
+
 <footer class="foot">
-  <p><img src="/munshi.svg" alt="" width="20" height="18"> munshi. Meera's year is sample data. Your files are read in your browser and sent only to answer you. Nothing is saved.</p>
+  <div class="foot-brand"><a class="brand" href="/"><img src="/munshi.svg" alt="" width="24" height="22">munshi</a><p>Checks what you said this year against what you did.</p></div>
+  <div><h3>use it</h3><ul><li><a href="#app">open the app</a></li><li><a href="#how">how it works</a></li><li><a href="#faq-h">questions</a></li></ul></div>
+  <div><h3>read the code</h3><ul><li><a href="https://github.com/Malaydewangan09/munshi">source</a></li><li><a href="https://github.com/Malaydewangan09/munshi/tree/main/prompts">prompts</a></li><li><a href="https://github.com/Malaydewangan09/munshi/tree/main/test">tests</a></li></ul></div>
+  <p class="fine">Built solo for PromptWars 2026. Meera's year is sample data. Your files are never saved.</p>
 </footer>
 <script type="module" src="/main.js"></script>
 </body>
