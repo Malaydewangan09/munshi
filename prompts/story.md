@@ -14,6 +14,8 @@ Must:
 Must not:
 - Mention health, therapy, money troubles or other people's private details unless they are in the input and the audience is "self".
 - Invent events, numbers or names.
+- Say what the user is doing now or will do next. The findings describe the past year only.
+- Use em dashes, exclamation marks or hype words such as "flex", "game-changer" or "journey".
 
 # Output
 Only JSON matching the schema.

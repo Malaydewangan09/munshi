@@ -77,3 +77,10 @@ test('a story that repeats private words is blocked', async () => {
 test('leak check ignores common short overlaps', () => {
   assert.equal(findLeak('I talked about my year.', [ITEMS[1]]), null);
 });
+
+test('the story never ships em or en dashes', async () => {
+  const run = async () => ({ title: 'A year \u2013 mostly', story: 'I kept going \u2014 then stopped.' });
+  const result = await story({ whose: 'me', items: ITEMS, findings: [], audience: 'public' }, run);
+  assert.equal(result.title, 'A year, mostly');
+  assert.equal(result.story, 'I kept going, then stopped.');
+});

@@ -42,7 +42,10 @@ async function handleApi(action, req, res, deps) {
   const ip = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
   if (isRateLimited(ip)) return send(res, 429, { error: 'Too many requests. Wait a minute and try again.' });
   const input = validators[action](await readJson(req));
-  return send(res, 200, { result: await year[action](input, deps.runPrompt) });
+  const source = {};
+  const run = (name, prompt) => deps.runPrompt(name, prompt, fetch, (info) => Object.assign(source, info));
+  const result = await year[action](input, run);
+  return send(res, 200, { result, source });
 }
 
 async function serveStatic(req, res) {

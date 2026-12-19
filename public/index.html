@@ -40,17 +40,16 @@
         <label><input type="radio" name="whose" value="me" checked> Mine</label>
         <label><input type="radio" name="whose" value="team"> My team's</label>
       </fieldset>
-      <div class="drop">
-        <label for="files">Choose files</label>
-        <input id="files" type="file" multiple accept=".txt,.md,.csv,.ics">
+      <div class="drop" id="drop">
+        <input id="files" class="visually-hidden" type="file" multiple accept=".txt,.md,.csv,.ics">
+        <label for="files" class="drop-target"><img src="/munshi.svg" alt="" width="44" height="40"><span><b>Drop your files here</b> or click to choose</span></label>
         <p class="hint">Or <button id="sample" type="button" class="link">open Meera's year</button>, a made-up sample. Everything Munshi says about it is generated live.</p>
       </div>
-      <details id="items-box" hidden>
-        <summary id="items-summary"></summary>
-        <p class="hint">Tick anything private. Munshi still reads it for your insights, but it never goes into the shareable story.</p>
-        <ul id="items" class="items"></ul>
-      </details>
-      <button id="analyze" type="button" class="big" disabled>find patterns, turning points and blind spots</button>
+      <div id="items-box" hidden>
+        <p id="items-line" class="loaded"></p>
+        <details><summary id="items-summary"></summary><ul id="items" class="items"></ul></details>
+      </div>
+      <button id="analyze" type="button" disabled>Find patterns, turning points and blind spots</button>
       <p id="analyze-status" class="status" role="status"></p>
     </section>
 
@@ -86,6 +85,11 @@
         <option value="family">Family</option>
         <option value="self">Just me</option>
       </select>
+      <fieldset class="private">
+        <legend>Keep private</legend>
+        <p class="hint">These are the records your findings rest on. Ticked ones, and any finding that cites them, stay out of the story. Munshi pre-ticked anything about health, money trouble or close relationships.</p>
+        <ul id="private-list" class="items"></ul>
+      </fieldset>
       <button id="story" type="button">write my story</button>
       <div id="story-out" aria-live="polite"></div>
     </section>

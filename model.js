@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { GEMINI_MODEL, CACHE_ENTRIES, GROQ_MAX_OUTPUT_TOKENS, GROQ_MODELS, GROQ_TRANSCRIBE_MODEL, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
+import { GEMINI_MODEL, CACHE_ENTRIES, GROQ_MAX_OUTPUT_TOKENS, GROQ_MODELS, GROQ_TRANSCRIBE_MODEL, MAX_RETRY_WAIT_SECONDS, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
 import { findSchemaErrors } from './schema.js';
 
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
@@ -25,8 +25,15 @@ async function loadPrompt(name) {
 // User data is wrapped in tags so the prompt can treat it as data, not instructions.
 export const fence = (text) => `<user_input>${text.replaceAll('</user_input>', '')}</user_input>`;
 
-async function postJson(fetchImpl, url, headers, body) {
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+async function postJson(fetchImpl, url, headers, body, isRetry = false) {
   const res = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(MODEL_TIMEOUT_MS) });
+  const waitSeconds = Number(res.headers?.get?.('retry-after'));
+  if (res.status === 429 && !isRetry && waitSeconds > 0 && waitSeconds <= MAX_RETRY_WAIT_SECONDS) {
+    await sleep(waitSeconds * 1000);
+    return postJson(fetchImpl, url, headers, body, true);
+  }
   if (!res.ok) {
     console.error(`model ${res.status} from ${new URL(url).host}: ${(await res.text()).slice(0, 200)}`);
     throw new UpstreamError('The AI service is busy. Try again in a minute.');
@@ -43,6 +50,7 @@ async function askGemini({ system, schema, text, audio }, fetchImpl) {
   });
   return body.candidates?.[0]?.content?.parts?.[0]?.text;
 }
+askGemini.label = GEMINI_MODEL;
 
 async function transcribeWithGroq(audio, fetchImpl) {
   const form = new FormData();
@@ -53,7 +61,7 @@ async function transcribeWithGroq(audio, fetchImpl) {
   return (await res.json()).text;
 }
 
-const askGroq = (model) => async function askGroqModel({ system, schema, text, audio }, fetchImpl) {
+const askGroq = (model) => Object.assign(async function askGroqModel({ system, schema, text, audio }, fetchImpl) {
   const spoken = audio ? `\nThe user's spoken question, transcribed: ${await transcribeWithGroq(audio, fetchImpl)}` : '';
   const body = await postJson(fetchImpl, `${GROQ_URL}/chat/completions`, { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, {
     model,
@@ -67,7 +75,7 @@ const askGroq = (model) => async function askGroqModel({ system, schema, text, a
     ],
   });
   return body.choices?.[0]?.message?.content;
-};
+}, { label: model });
 
 /** Providers with a key set, in order of preference. */
 export function availableProviders(env = process.env) {
@@ -92,10 +100,16 @@ function remember(key, answer) {
 /**
  * Returns JSON matching the prompt's schema. Identical requests are served from memory.
  * Retries once on a malformed answer and moves to the next provider when one is down or rate limited.
+ * onSource receives { model, ms, isCached, at } so the page can show where the answer came from.
  */
-export async function runPrompt(name, { text, audio }, fetchImpl = fetch) {
+export async function runPrompt(name, { text, audio }, fetchImpl = fetch, onSource = () => {}) {
   const key = createHash('sha256').update(`${name}\n${text}\n${audio?.data || ''}`).digest('hex');
-  if (answerCache.has(key)) return answerCache.get(key);
+  if (answerCache.has(key)) {
+    const cached = answerCache.get(key);
+    onSource({ ...cached.source, isCached: true });
+    return cached.answer;
+  }
+  const started = Date.now();
   const providers = availableProviders();
   if (!providers.length) throw new UpstreamError('No AI key is set on the server. Set GROQ_API_KEY or GEMINI_API_KEY.');
   const prompt = { ...(await loadPrompt(name)), text, audio };
@@ -103,7 +117,11 @@ export async function runPrompt(name, { text, audio }, fetchImpl = fetch) {
     try {
       for (let attempt = 1; attempt <= MODEL_ATTEMPTS; attempt++) {
         const answer = parseAnswer(await provider(prompt, fetchImpl), prompt.schema);
-        if (answer) return remember(key, answer);
+        if (answer) {
+          const source = { model: provider.label, ms: Date.now() - started, isCached: false, at: new Date().toISOString() };
+          onSource(source);
+          return remember(key, { answer, source }).answer;
+        }
         console.error(`prompt ${name}: answer did not match schema on attempt ${attempt}`);
       }
     } catch (err) {

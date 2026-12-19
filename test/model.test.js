@@ -89,3 +89,25 @@ test('moves through each free Groq model before Gemini', async () => {
   assert.equal(models.length, 3);
   delete process.env.GROQ_API_KEY;
 });
+
+test('waits out a short 429 and retries the same model once', async () => {
+  process.env.GEMINI_API_KEY = 'test-key'; delete process.env.GROQ_API_KEY;
+  let calls = 0;
+  const fakeFetch = async () => (++calls === 1
+    ? { ok: false, status: 429, headers: new Headers({ 'retry-after': '0.01' }), text: async () => 'slow down' }
+    : { ok: true, headers: new Headers(), json: async () => ({ candidates: [{ content: { parts: [{ text: '{"title":"t","story":"s"}' }] } }] }) });
+  assert.equal((await runPrompt('story', { text: 'retry after input' }, fakeFetch)).title, 't');
+  assert.equal(calls, 2);
+});
+
+test('reports which model answered and marks a repeat as cached', async () => {
+  process.env.GEMINI_API_KEY = 'test-key'; delete process.env.GROQ_API_KEY;
+  const fakeFetch = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"title":"t","story":"s"}' }] } }] }) });
+  const sources = [];
+  await runPrompt('story', { text: 'source input' }, fakeFetch, (s) => sources.push(s));
+  await runPrompt('story', { text: 'source input' }, fakeFetch, (s) => sources.push(s));
+  assert.equal(sources[0].isCached, false);
+  assert.ok(sources[0].model);
+  assert.equal(sources[1].isCached, true);
+  assert.equal(sources[1].at, sources[0].at);
+});

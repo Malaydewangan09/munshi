@@ -12,3 +12,6 @@ export const MAX_TEXT_CHARS = 2_000;
 export const ALLOWED_AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav'];
 export const RATE_LIMIT = { windowMs: 60_000, max: 20 };
 export const MODEL_ATTEMPTS = 2;
+
+// Groq's free tier asks for short waits on 429. Longer waits skip to the next model instead.
+export const MAX_RETRY_WAIT_SECONDS = 5;

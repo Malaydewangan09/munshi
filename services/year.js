@@ -86,5 +86,10 @@ export async function story({ whose, items, findings, audience }, run) {
   const shareableFindings = findings.filter((f) => ![...f.saidIds, ...f.didIds].some((id) => privateIds.has(id)));
   const result = await run('story', payload({ whose, audience, findings: shareableFindings }));
   if (findLeak(`${result.title} ${result.story}`, privateItems)) throw new PrivacyError('The story touched something you marked private, so it was held back. Try again.');
-  return { ...result, withheldFindings: findings.length - shareableFindings.length };
+  return { title: plainDashes(result.title), story: plainDashes(result.story), withheldFindings: findings.length - shareableFindings.length };
+}
+
+// Models still reach for em and en dashes, which read as machine-written in a story people share.
+function plainDashes(text) {
+  return text.replace(/\s*[\u2013\u2014]\s*/g, ', ');
 }

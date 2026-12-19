@@ -3,7 +3,10 @@ import { parseFiles } from './lib/items.js';
 const SAMPLE_FILES = ['journal.txt', 'calendar.ics', 'expenses.csv', 'project-log.txt', 'retro.txt'];
 const GROUP_TITLES = { patterns: 'Patterns', turningPoints: 'Turning points', blindSpots: 'Blind spots: said vs did' };
 const $ = (id) => document.getElementById(id);
-const state = { items: [], findings: [], promises: [] };
+const state = { items: [], findings: [], promises: [], source: null };
+const SOURCE_NAMES = { journal: 'journal notes', retro: 'retro notes', calendar: 'calendar events', expense: 'expenses', log: 'project log entries' };
+// Pre-ticks records that usually should not go into a public story: health, money trouble, close relationships.
+const SENSITIVE = /therap|doctor|hospital|clinic|dengue|fever|ill|health|anxious|panic|scared|loan|debt|withdraw|rent|salary|birthday|breakup|divorce/i;
 
 function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
@@ -22,7 +25,18 @@ async function api(action, extra) {
   });
   const data = await res.json().catch(() => ({ error: 'The server sent an unreadable reply. Try again.' }));
   if (!res.ok) throw new Error(data.error);
+  state.source = data.source;
   return data.result;
+}
+
+function sourceLine() {
+  const source = state.source;
+  if (!source?.model) return null;
+  const at = new Date(source.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const text = source.isCached
+    ? `Same input as before, so Munshi reused the answer ${source.model} generated at ${at}.`
+    : `Generated live by ${source.model} in ${(source.ms / 1000).toFixed(1)}s.`;
+  return el('p', { className: 'source', textContent: text });
 }
 
 async function busy(button, target, work) {
@@ -44,11 +58,13 @@ function setItems(items) {
   state.findings = [];
   const list = $('items');
   list.replaceChildren(...items.map((item) => {
-    const box = el('input', { type: 'checkbox', checked: item.isPrivate });
-    box.addEventListener('change', () => { item.isPrivate = box.checked; });
-    return el('li', {}, [el('label', {}, [box, `${item.id} · ${item.date || 'no date'} · ${item.text}`])]);
+    return el('li', { textContent: `${item.id}, ${item.date || 'no date'}: ${item.text}` });
   }));
-  $('items-summary').textContent = `${items.length} records loaded. Review or mark private`;
+  const counts = Object.entries(SOURCE_NAMES).map(([source, name]) => [items.filter((i) => i.source === source).length, name]).filter(([n]) => n);
+  const dates = items.map((i) => i.date).filter(Boolean).sort();
+  const span = dates.length ? `, ${dates[0]} to ${dates.at(-1)}` : '';
+  $('items-line').textContent = `${items.length} records${span}: ${counts.map(([n, name]) => `${n} ${name}`).join(', ')}.`;
+  $('items-summary').textContent = 'see all records';
   $('items-box').hidden = items.length === 0;
   $('analyze').disabled = items.length === 0;
   $('analyze-status').textContent = items.length ? '' : 'No dated records found in those files.';
@@ -94,7 +110,7 @@ function challengeForm(finding, card) {
       state.findings = state.findings.map((f) => (f.id === finding.id ? result.finding : f));
       const fresh = findingCard(result.finding);
       card.replaceWith(fresh);
-      fresh.querySelector('.question').after(el('p', { className: 'status', role: 'status', textContent: result.decision === 'keep' ? `Kept: ${result.reason}` : `Updated: ${result.reason}` }));
+      fresh.querySelector('.question').after(el('p', { className: 'status', role: 'status', textContent: result.decision === 'keep' ? `Kept: ${result.reason}` : `Updated: ${result.reason}` }), sourceLine() || '');
     });
   });
   return form;
@@ -105,28 +121,50 @@ function renderFindings() {
     const cards = state.findings.filter((f) => f.group === group).map(findingCard);
     return el('div', {}, [el('h3', { textContent: title }), ...(cards.length ? cards : [el('p', { className: 'hint', textContent: 'Not enough evidence to say anything here.' })])]);
   });
-  $('findings').replaceChildren(...groups);
+  $('findings').replaceChildren(sourceLine(), ...groups);
+  renderPrivacy();
   ['findings-section', 'ask-section', 'plan-section', 'story-section'].forEach((id) => { $(id).hidden = false; });
   $('findings-h').focus();
+}
+
+function renderPrivacy() {
+  const cited = new Set(state.findings.flatMap((f) => [...f.saidIds, ...f.didIds]));
+  const used = state.items.filter((i) => cited.has(i.id));
+  used.forEach((i) => { if (SENSITIVE.test(i.text)) i.isPrivate = true; });
+  $('private-list').replaceChildren(...used.map((item) => {
+    const box = el('input', { type: 'checkbox', checked: item.isPrivate });
+    box.addEventListener('change', () => { item.isPrivate = box.checked; });
+    return el('li', {}, [el('label', {}, [box, el('span', { textContent: `${item.date || 'no date'}: ${item.text}` })])]);
+  }));
+}
+
+function analyze() {
+  $('analyze').click();
 }
 
 async function loadSample() {
   const files = await Promise.all(SAMPLE_FILES.map(async (name) => ({ name, text: await (await fetch(`/sample/${name}`)).text() })));
   setItems(parseFiles(files));
-  state.items.filter((i) => /therapy/i.test(i.text)).forEach((i) => { i.isPrivate = true; });
-  setItems(state.items);
+  $('app').scrollIntoView({ behavior: 'smooth' });
+  analyze();
 }
 
-$('files').addEventListener('change', async (e) => {
-  const files = await Promise.all([...e.target.files].map(async (file) => ({ name: file.name, text: await file.text() })));
+async function readFiles(fileList) {
+  const files = await Promise.all([...fileList].map(async (file) => ({ name: file.name, text: await file.text() })));
   setItems(parseFiles(files));
+  if (state.items.length) analyze();
+}
+
+$('files').addEventListener('change', (e) => readFiles(e.target.files));
+$('drop').addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over'); });
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+$('drop').addEventListener('drop', (e) => {
+  e.preventDefault();
+  $('drop').classList.remove('over');
+  readFiles(e.dataTransfer.files);
 });
 $('sample').addEventListener('click', loadSample);
-document.querySelectorAll('.open-sample').forEach((b) => b.addEventListener('click', async () => {
-  await loadSample();
-  $('app').scrollIntoView({ behavior: 'smooth' });
-  $('analyze').focus({ preventScroll: true });
-}));
+document.querySelectorAll('.open-sample').forEach((b) => b.addEventListener('click', loadSample));
 
 $('analyze').addEventListener('click', () => busy($('analyze'), $('findings'), async () => {
   $('findings-section').hidden = false;
@@ -142,6 +180,7 @@ function showAnswer(answer) {
     label ? el('span', { className: 'badge thin', textContent: label }) : null,
     el('div', { className: 'reply' }, [el('img', { src: '/munshi.svg', alt: '' }), el('div', {}, [el('p', { className: 'who', textContent: 'munshi' }), el('p', { textContent: answer.answer })])]),
     evidenceList(answer.saidIds, answer.didIds),
+    sourceLine(),
   );
 }
 
@@ -190,6 +229,7 @@ $('plan').addEventListener('click', () => busy($('plan'), $('plan-out'), async (
   $('plan-out').replaceChildren(
     el('p', { className: 'hint', textContent: result.note }),
     el('ol', {}, result.goals.map((g) => el('li', {}, [el('b', { textContent: g.title }), el('p', { textContent: g.why }), el('p', { textContent: `First step: ${g.firstStep}` })]))),
+    sourceLine(),
   );
 }));
 
@@ -199,5 +239,6 @@ $('story').addEventListener('click', () => busy($('story'), $('story-out'), asyn
   $('story-out').replaceChildren(
     el('p', { className: 'hint', textContent: withheld }),
     el('article', { className: 'story' }, [el('h3', { textContent: result.title }), el('p', { textContent: result.story })]),
+    sourceLine(),
   );
 }));
