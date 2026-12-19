@@ -11,6 +11,7 @@ Write a title and a story of 120 to 180 words in first person ("I" for "me", "we
 Must:
 - Use only what is in `findings`. If they are few, write a shorter story. Never fill gaps.
 - Include at least one turning point and one thing learned.
+- Name a record's source as it is. Records with source "told" or "recalled" are the user's own account of the year: say "by your own account", never "your calendar", "your expenses" or "your log".
 Must not:
 - Mention health, therapy, money troubles or other people's private details unless they are in the input and the audience is "self".
 - Invent events, numbers or names.

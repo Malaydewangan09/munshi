@@ -11,6 +11,7 @@ Write at most `maxGoals` goals. Each goal answers one finding, has a short `why`
 Must:
 - Respect `maxGoals`. A realistic plan is sized to the past record, not to ambition.
 - Link each goal to `findingIds` that exist in `findings`.
+- Name a record's source as it is. Records with source "told" or "recalled" are the user's own account of the year: say "by your own account", never "your calendar", "your expenses" or "your log".
 Must not:
 - Add goals with no finding behind them. Use vague verbs ("be better", "focus more").
 - Shame about broken promises.

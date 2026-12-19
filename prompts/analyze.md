@@ -19,6 +19,7 @@ Must:
 - Set `confidence` to "thin" and fill `thinReason` when a finding rests on fewer than 2 items, or on a month with fewer than 2 items. Say it plainly: "Only 1 record from May."
 - Write `observation` as a fact with numbers from the input ("19 weekend client events from August to November"), then `question` as one open question the user can answer ("What would make a weekend no feel safe to say?").
 - Use the user's own words when quoting what they said.
+- Name a record's source as it is. Records with source "told" or "recalled" are the user's own account of the year: say "by your own account", never "your calendar", "your expenses" or "your log".
 Must not:
 - Shame, diagnose or moralise. No "you should", no "you failed".
 - Invent events, amounts, people or dates that are not in the input.
