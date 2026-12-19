@@ -4,7 +4,7 @@ import { extname, normalize } from 'node:path';
 import { MAX_BODY_BYTES, PORT } from './config.js';
 import { SECURITY_HEADERS, isRateLimited } from './security.js';
 import { ValidationError, validators } from './validate.js';
-import { UpstreamError, runPrompt } from './gemini.js';
+import { UpstreamError, runPrompt } from './model.js';
 import * as year from './services/year.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };

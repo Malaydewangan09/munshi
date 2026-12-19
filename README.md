@@ -31,12 +31,12 @@ Meera, 31, a freelance designer in Pune, feels her year was exhausting but canno
 | Shareable story that leaves out anything marked private | `prompts/story.md`, private data stripped before the call and scanned after |
 
 ## Prompts
-One prompt per job in `prompts/`, each with a role, input, task, rules ordered Must / Must not / Should avoid, output and one example. Output shape is enforced with Gemini `responseSchema` (`*.schema.json`) and checked again in code (`schema.js`), with one retry on a malformed answer.
+One prompt per job in `prompts/`, each with a role, input, task, rules ordered Must / Must not / Should avoid, output and one example. Output shape is enforced with each provider's JSON mode and the schema in `*.schema.json`, and checked again in code (`schema.js`), with one retry on a malformed answer.
 
 ## Evaluation criteria
 | Criterion | Where |
 |---|---|
-| Code quality | Small single-job modules: `server.js` routes, `validate.js` boundary checks, `services/year.js` rules, `gemini.js` model client, `public/lib/items.js` parsing. Named constants, typed errors, zero dependencies |
+| Code quality | Small single-job modules: `server.js` routes, `validate.js` boundary checks, `services/year.js` rules, `model.js` model client (Groq first, Gemini fallback), `public/lib/items.js` parsing. Named constants, typed errors, zero dependencies |
 | Problem alignment | Requirements map above |
 | Security | CSP, HSTS, frame and referrer headers, rate limit, allowlist validation of every field, user data fenced in `<user_input>`, private data never sent to the story prompt, key only in env, internal errors never reach the client |
 | Efficiency | Parsing and counting in code, one model call per action, prompt files cached, 25s timeout, stateless server, input capped at 500 items |
@@ -45,7 +45,7 @@ One prompt per job in `prompts/`, each with a role, input, task, rules ordered M
 
 ## Run
 ```
-export GEMINI_API_KEY=...
+export GROQ_API_KEY=...      # and/or GEMINI_API_KEY
 npm start      # http://localhost:8080
 npm test
 ```

@@ -1,0 +1,99 @@
+import { readFile } from 'node:fs/promises';
+import { GEMINI_MODEL, GROQ_MODEL, GROQ_TRANSCRIBE_MODEL, MODEL_ATTEMPTS, MODEL_TIMEOUT_MS } from './config.js';
+import { findSchemaErrors } from './schema.js';
+
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const GROQ_URL = 'https://api.groq.com/openai/v1';
+const cache = new Map();
+
+export class UpstreamError extends Error {}
+
+// Each prompt is prompts/<name>.md (system instruction) plus prompts/<name>.schema.json (response schema).
+async function loadPrompt(name) {
+  if (!cache.has(name)) {
+    const [system, schema] = await Promise.all([
+      readFile(new URL(`./prompts/${name}.md`, import.meta.url), 'utf8'),
+      readFile(new URL(`./prompts/${name}.schema.json`, import.meta.url), 'utf8').then(JSON.parse),
+    ]);
+    cache.set(name, { system, schema });
+  }
+  return cache.get(name);
+}
+
+// User data is wrapped in tags so the prompt can treat it as data, not instructions.
+export const fence = (text) => `<user_input>${text.replaceAll('</user_input>', '')}</user_input>`;
+
+async function postJson(fetchImpl, url, headers, body) {
+  const res = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(MODEL_TIMEOUT_MS) });
+  if (!res.ok) {
+    console.error(`model ${res.status} from ${new URL(url).host}: ${(await res.text()).slice(0, 200)}`);
+    throw new UpstreamError('The AI service is busy. Try again in a minute.');
+  }
+  return res.json();
+}
+
+async function askGemini({ system, schema, text, audio }, fetchImpl) {
+  const parts = [...(audio ? [{ inlineData: { mimeType: audio.mimeType, data: audio.data } }] : []), { text: fence(text) }];
+  const body = await postJson(fetchImpl, GEMINI_URL, { 'x-goog-api-key': process.env.GEMINI_API_KEY }, {
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: 'user', parts }],
+    generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: schema },
+  });
+  return body.candidates?.[0]?.content?.parts?.[0]?.text;
+}
+
+async function transcribeWithGroq(audio, fetchImpl) {
+  const form = new FormData();
+  form.append('file', new Blob([Buffer.from(audio.data, 'base64')], { type: audio.mimeType }), `question.${audio.mimeType.split('/')[1]}`);
+  form.append('model', GROQ_TRANSCRIBE_MODEL);
+  const res = await fetchImpl(`${GROQ_URL}/audio/transcriptions`, { method: 'POST', headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form, signal: AbortSignal.timeout(MODEL_TIMEOUT_MS) });
+  if (!res.ok) throw new UpstreamError('Could not hear the question. Try again or type it.');
+  return (await res.json()).text;
+}
+
+async function askGroq({ system, schema, text, audio }, fetchImpl) {
+  const spoken = audio ? `\nThe user's spoken question, transcribed: ${await transcribeWithGroq(audio, fetchImpl)}` : '';
+  const body = await postJson(fetchImpl, `${GROQ_URL}/chat/completions`, { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, {
+    model: GROQ_MODEL,
+    temperature: 0.2,
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: `${system}\n\n# JSON schema\n${JSON.stringify(schema)}` },
+      { role: 'user', content: fence(text + spoken) },
+    ],
+  });
+  return body.choices?.[0]?.message?.content;
+}
+
+/** Providers with a key set, in order of preference. */
+export function availableProviders(env = process.env) {
+  return [env.GROQ_API_KEY && askGroq, env.GEMINI_API_KEY && askGemini].filter(Boolean);
+}
+
+function parseAnswer(text, schema) {
+  try {
+    const answer = JSON.parse(text);
+    return findSchemaErrors(schema, answer).length === 0 ? answer : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns JSON matching the prompt's schema. Retries once on a malformed answer and falls back to the next provider when one is down. */
+export async function runPrompt(name, { text, audio }, fetchImpl = fetch) {
+  const providers = availableProviders();
+  if (!providers.length) throw new UpstreamError('No AI key is set on the server. Set GROQ_API_KEY or GEMINI_API_KEY.');
+  const prompt = { ...(await loadPrompt(name)), text, audio };
+  for (const provider of providers) {
+    try {
+      for (let attempt = 1; attempt <= MODEL_ATTEMPTS; attempt++) {
+        const answer = parseAnswer(await provider(prompt, fetchImpl), prompt.schema);
+        if (answer) return answer;
+        console.error(`prompt ${name}: answer did not match schema on attempt ${attempt}`);
+      }
+    } catch (err) {
+      if (!(err instanceof UpstreamError) && err.name !== 'TimeoutError') throw err;
+    }
+  }
+  throw new UpstreamError('The AI could not give a clear answer right now. Try again in a minute.');
+}
